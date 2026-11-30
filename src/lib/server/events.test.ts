@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { upsertEvents, prepareEventsForUi, fetchEvents, prepareEventsResultForUi } from "./events";
+import { upsertEvents, prepareEventsForUi, fetchEvents, prepareEventsResultForUi, attendanceModesForFilter } from "./events";
 import { generateSlug } from "#lib/common.ts";
 import { db, s } from "./db";
 import { eq } from "drizzle-orm";
@@ -791,6 +791,15 @@ describe("Events Module - Happy Flow Tests", () => {
 		});
 	});
 
+	describe("attendanceModesForFilter", () => {
+		it("includes hybrid events in both Vor Ort and Online", () => {
+			expect(attendanceModesForFilter(null)).toBeNull();
+			expect(attendanceModesForFilter(`offline+online`)).toBeNull();
+			expect(attendanceModesForFilter(`offline`)).toEqual([`offline`, `offline+online`]);
+			expect(attendanceModesForFilter(`online`)).toEqual([`online`, `offline+online`]);
+		});
+	});
+
 	describe("fetchEvents", () => {
 		beforeEach(async () => {
 			// Clean up test data before each test
@@ -798,6 +807,23 @@ describe("Events Module - Happy Flow Tests", () => {
 		});
 
 		describe("Basic functionality", () => {
+			it("shows hybrid events for Vor Ort and for Online", async () => {
+				const startAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+				await upsertEvents([
+					createTestEvent({ name: "In person", slug: "in-person", startAt, attendanceMode: `offline` }),
+					createTestEvent({ name: "Online only", slug: "online-only", startAt, attendanceMode: `online`, address: [`Online`], latitude: null, longitude: null }),
+					createTestEvent({ name: "Hybrid", slug: "hybrid", startAt, attendanceMode: `offline+online` }),
+				]);
+
+				const inPerson = prepareEventsResultForUi(await fetchEvents({ attendanceMode: `offline`, limit: 10 }));
+				const online = prepareEventsResultForUi(await fetchEvents({ attendanceMode: `online`, limit: 10 }));
+				const both = prepareEventsResultForUi(await fetchEvents({ attendanceMode: `offline+online`, limit: 10 }));
+
+				expect(inPerson.events.map((event) => event.name).sort()).toEqual([`Hybrid`, `In person`]);
+				expect(online.events.map((event) => event.name).sort()).toEqual([`Hybrid`, `Online only`]);
+				expect(both.events.map((event) => event.name).sort()).toEqual([`Hybrid`, `In person`, `Online only`]);
+			});
+
 			it("should fetch events with default parameters", async () => {
 				// Insert test events
 				const now = new Date();

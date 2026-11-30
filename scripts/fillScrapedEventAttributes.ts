@@ -157,7 +157,7 @@ function isFakeVenueCandidate(event: EventToJudge) {
 }
 
 function claimsNotOnline(attendanceMode?: AttendanceMode | null) {
-	return attendanceMode !== `online`;
+	return attendanceMode !== `online` && attendanceMode !== `offline+online`;
 }
 
 function groupHasAddress(events: EventToJudge[]) {
