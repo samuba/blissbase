@@ -471,7 +471,42 @@ describe(`fillMissingEventAttributes`, () => {
 		});
 	});
 
-	it(`does not unlist a hybrid event when the description mentions online`, async () => {
+	it(`keeps a genuine hybrid listed when the description offers both`, async () => {
+		const judgeEventAttributes = vi.fn(async () => ({
+			tags: [`yoga`],
+			isConscious: true,
+			descriptionSaysOnline: `both` as const,
+		}));
+		const updateEventAttributes = vi.fn(async () => {});
+
+		const result = await fillMissingEventAttributes({
+			events: [
+				{
+					id: 19,
+					name: `Kundalini Yoga für Schwangere`,
+					description: `Vor Ort im Haus Kroneck-Salis und gleichzeitig online`,
+					address: [`Schloßstraße 17`, `49186 Bad Iburg`],
+					attendanceMode: `offline+online`,
+					tagSlugs: [`yoga`],
+				},
+			],
+			judgeEventAttributes,
+			updateEventAttributes,
+		});
+
+		expect(result).toEqual({ filled: 1, skipped: 0, failed: 0 });
+		expect(judgeEventAttributes).toHaveBeenCalledTimes(1);
+		expect(updateEventAttributes).toHaveBeenCalledWith({
+			ids: [19],
+			tagSlugs: [`yoga`],
+			language: undefined,
+			structure: undefined,
+			listed: undefined,
+			unlistReason: undefined,
+		});
+	});
+
+	it(`unlists a hybrid when the description is online-only and the address is set`, async () => {
 		const judgeEventAttributes = vi.fn(async () => ({
 			tags: [`yoga`],
 			isConscious: true,
@@ -482,12 +517,12 @@ describe(`fillMissingEventAttributes`, () => {
 		const result = await fillMissingEventAttributes({
 			events: [
 				{
-					id: 19,
-					name: `Kundalini Yoga für Schwangere`,
-					description: `Vor Ort und online`,
-					address: [`Schloßstraße 17`, `49186 Bad Iburg`],
+					id: 20,
+					name: `Face Yoga Ritual`,
+					description: `Nur online, kein Treffpunkt`,
+					address: [`Berlin`, `Some Street 1`],
 					attendanceMode: `offline+online`,
-					tagSlugs: [],
+					tagSlugs: [`yoga`],
 				},
 			],
 			judgeEventAttributes,
@@ -495,13 +530,14 @@ describe(`fillMissingEventAttributes`, () => {
 		});
 
 		expect(result).toEqual({ filled: 1, skipped: 0, failed: 0 });
+		expect(judgeEventAttributes).toHaveBeenCalledTimes(1);
 		expect(updateEventAttributes).toHaveBeenCalledWith({
-			ids: [19],
+			ids: [20],
 			tagSlugs: [`yoga`],
 			language: undefined,
 			structure: undefined,
-			listed: undefined,
-			unlistReason: undefined,
+			listed: false,
+			unlistReason: `fake_venue_online`,
 		});
 	});
 
