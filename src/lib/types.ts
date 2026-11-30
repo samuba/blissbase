@@ -1,4 +1,6 @@
-import type { events } from "./server/schema";
+import type { AttendanceMode, events } from "./server/schema";
+
+export type { AttendanceMode };
 import type { WebsiteScrapeSourceName } from "./commonWithScripts";
 
 /**
@@ -22,6 +24,8 @@ export interface ScrapedEvent {
 	tags: string[]; // Tags/Categories from the event page
 	sourceUrl: string; // Event detail page URL (should be unique)
 	source: WebsiteScrapeSourceName; // Source of the event e.g. 'tribehaus', 'heilnetz', 'seijetzt'
+	/** Set when the source page says how to attend. Import falls back to the address text. */
+	attendanceMode?: AttendanceMode;
 }
 
 export type InsertEvent = typeof events.$inferInsert;

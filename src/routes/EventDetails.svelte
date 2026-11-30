@@ -287,6 +287,9 @@
 							<i class="icon-[ph--map-pin] size-7 shrink-0"></i>
 						</a>
 						<div class="flex w-full min-w-0 flex-col items-start">
+							{#if event.attendanceMode === "offline+online"}
+								<p class="text-sm" data-testid="event-attendance-hybrid">Vor Ort + Online</p>
+							{/if}
 							<a
 								href={mapsUrl}
 								target="_blank"

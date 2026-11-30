@@ -71,6 +71,16 @@ export const eventWith = {
  *   endDate: '2024-01-22'
  * });
  */
+/**
+ * Teilnahme filter → stored modes. `null` means no restriction (both toggles, or neither).
+ * A hybrid event matches Vor Ort and Online.
+ */
+export function attendanceModesForFilter(filter: AttendanceMode | null | undefined): AttendanceMode[] | null {
+	if (!filter || filter === `offline+online`) return null;
+	if (filter === `online`) return [`online`, `offline+online`];
+	return [`offline`, `offline+online`];
+}
+
 export async function fetchEvents(params: LoadEventsParams) {
 	const sanitizedParams = sanitizeLocationParams(params);
 	const { plzCity, distance, lat, lng, searchTerm, onlyOnlineEvents } = sanitizedParams;
@@ -137,13 +147,8 @@ export async function fetchEvents(params: LoadEventsParams) {
 		allConditions.push(inArray(s.events.source, sourceFilter));
 	}
 
-	if (!attendanceMode || attendanceMode === "offline+online") {
-		allConditions.push(
-			or(eq(s.events.attendanceMode, "offline+online"), eq(s.events.attendanceMode, "online"), eq(s.events.attendanceMode, "offline")),
-		);
-	} else {
-		allConditions.push(eq(s.events.attendanceMode, attendanceMode));
-	}
+	const attendanceModes = attendanceModesForFilter(attendanceMode);
+	if (attendanceModes) allConditions.push(inArray(s.events.attendanceMode, attendanceModes));
 
 	let geocodedCoords: { lat: number; lng: number } | null = null;
 

@@ -13,7 +13,7 @@ const scraper = new WebsiteScraper();
 
 const eventHtml = `<main>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Event","name":"Wohnzimmerkonzert mit Johanna & Michael","startDate":"2026-11-19T19:00:00+01:00","endDate":"2026-11-19T21:00:00+01:00","organizer":{"@type":"Organization","name":"Felix Wirsing","url":"https://sei.jetzt/o/felix-wirsing"}}
+{"@context":"https://schema.org","@type":"Event","name":"Wohnzimmerkonzert mit Johanna & Michael","startDate":"2026-11-19T19:00:00+01:00","endDate":"2026-11-19T21:00:00+01:00","eventAttendanceMode":"https://schema.org/OfflineEventAttendanceMode","location":{"@type":"Place","name":"K27"},"organizer":{"@type":"Organization","name":"Felix Wirsing","url":"https://sei.jetzt/o/felix-wirsing"}}
 </script>
 <h1>Wohnzimmerkonzert mit Johanna & Michael</h1>
 <time datetime="2026-11-19T19:00:00+01:00">Do., 19.11.2026, 19:00</time>
@@ -138,10 +138,20 @@ describe(`event pages`, () => {
 			`Schloßstraße 17`,
 			`49186 Bad Iburg`,
 		]);
+		expect(scraper.extractAttendanceMode(mixedAttendanceHtml)).toBe(`offline+online`);
 	});
 
 	it(`reads an online-only venue as Online`, () => {
 		expect(scraper.extractAddress(onlineHtml)).toEqual([`Online`]);
+		expect(scraper.extractAttendanceMode(onlineHtml)).toBe(`online`);
+	});
+
+	it(`reads JSON-LD attendance mode for offline, online, and mixed events`, () => {
+		expect(scraper.extractAttendanceMode(eventHtml)).toBe(`offline`);
+		const onlineLd = `<script type="application/ld+json">{"@type":"Event","startDate":"2026-12-01T08:00:00+01:00","eventAttendanceMode":"https://schema.org/OnlineEventAttendanceMode","location":{"@type":"VirtualLocation","url":"https://sei.jetzt/event/face"}}</script>`;
+		expect(scraper.extractAttendanceMode(onlineLd)).toBe(`online`);
+		const mixedLd = `<script type="application/ld+json">{"@type":"Event","startDate":"2026-12-01T19:30:00+01:00","eventAttendanceMode":"https://schema.org/MixedEventAttendanceMode","location":[{"@type":"VirtualLocation"},{"@type":"Place","name":"Haus Kroneck-Salis"}]}</script>`;
+		expect(scraper.extractAttendanceMode(mixedLd)).toBe(`offline+online`);
 	});
 
 	it(`maps a page into an event`, async () => {
