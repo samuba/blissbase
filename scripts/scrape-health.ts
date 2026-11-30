@@ -7,6 +7,10 @@
  * - a field that is usually filled (baseline rate >= MIN_BASELINE_RATE) drops to zero,
  *   or below half its baseline rate (only with >= MIN_EVENTS_FOR_DROP_CHECK events, small samples are noisy)
  *
+ * Coordinates are counted only for events that have a place. An address that is
+ * entirely online ("Online", "Zoom", …) has nothing to geocode, so it is left out
+ * of that rate instead of lowering the baseline.
+ *
  * Baseline fill rates live in `scrape-health-baseline.json` and are refreshed with
  * `bun run scripts/scrape-websites.ts [source] --dry-run --write-baseline`.
  */
@@ -41,11 +45,23 @@ export function missingRequiredFields(event: ScrapedEvent) {
     return missing;
 }
 
+export function isOnlineOnlyEvent(event: ScrapedEvent) {
+    const lines = event.address?.map((line) => line.trim()).filter(Boolean) ?? [];
+    if (!lines.length) return false;
+    return lines.every((line) => /^(online|live online|zoom|livestream|webinar|remote)$/i.test(line));
+}
+
 export function fieldFillRates(events: ScrapedEvent[]) {
     const rates = {} as FieldFillRates;
+    const locatedEvents = events.filter((event) => !isOnlineOnlyEvent(event));
     for (const [field, isFilled] of Object.entries(COVERAGE_FIELDS)) {
-        const filled = events.filter(isFilled).length;
-        rates[field as CoverageField] = events.length ? Math.round((filled / events.length) * 100) / 100 : 0;
+        const sample = field === `coordinates` ? locatedEvents : events;
+        if (!sample.length) {
+            rates[field as CoverageField] = field === `coordinates` && events.length ? 1 : 0;
+            continue;
+        }
+        const filled = sample.filter(isFilled).length;
+        rates[field as CoverageField] = Math.round((filled / sample.length) * 100) / 100;
     }
     return rates;
 }
@@ -68,7 +84,8 @@ export function evaluateScrapeHealth({ source, events, baseline }: {
 
     const invalidCount = events.length - validEvents.length;
     const fillRates = fieldFillRates(validEvents);
-    const result = { source, problems, total: events.length, invalidCount, missingCounts, validEvents, fillRates };
+    const onlineOnlyCount = validEvents.filter(isOnlineOnlyEvent).length;
+    const result = { source, problems, total: events.length, invalidCount, missingCounts, validEvents, fillRates, onlineOnlyCount };
 
     if (!events.length) {
         if (!ALLOW_EMPTY_SOURCES.includes(source)) problems.push(`no events found`);
@@ -97,7 +114,8 @@ export function evaluateScrapeHealth({ source, events, baseline }: {
 }
 
 export function formatScrapeHealthLine(health: ScrapeHealth) {
-    const counts = `${health.validEvents.length} events, ${health.invalidCount} invalid${health.errorsLogged ? `, ${health.errorsLogged} errors logged` : ``}`;
+    const onlineNote = health.onlineOnlyCount ? `, ${health.onlineOnlyCount} online` : ``;
+    const counts = `${health.validEvents.length} events${onlineNote}, ${health.invalidCount} invalid${health.errorsLogged ? `, ${health.errorsLogged} errors logged` : ``}`;
     if (health.ok) return `OK   ${health.source}: ${counts}`;
     return `FAIL ${health.source}: ${health.problems.join(`; `)} (${counts})`;
 }
@@ -127,5 +145,7 @@ export type ScrapeHealth = {
     missingCounts: Record<RequiredField, number>;
     validEvents: ScrapedEvent[];
     fillRates: FieldFillRates;
+    /** Events whose address is online-only, so they are outside the coordinate rate. */
+    onlineOnlyCount: number;
     errorsLogged?: number;
 };

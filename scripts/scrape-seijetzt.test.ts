@@ -73,6 +73,33 @@ const occurrenceHtml = `<main>
 <a href="https://sei.jetzt/o/eva-maria-yoga">Eva-Maria Yoga</a>
 </main>`;
 
+const mixedAttendanceHtml = `<main>
+<h1>Kundalini Yoga für Schwangere</h1>
+<div>
+	<div class="font-bold">Veranstaltungsort</div>
+	<div class="flex flex-col gap-2">
+		<div>
+			Haus Kroneck-Salis <br>
+			Schloßstraße 17<br>
+			49186 Bad Iburg<br>
+			<a href="https://maps.google.com?q=Schlossstrasse+17">Auf Google Maps suchen</a>
+		</div>
+		<div class="ml-2 font-italic text-sm">und</div>
+		Online
+	</div>
+</div>
+</main>`;
+
+const onlineHtml = `<main>
+<h1>Face Yoga Ritual</h1>
+<div>
+	<div class="font-bold">Veranstaltungsort</div>
+	<div class="flex flex-col gap-2">
+		Online
+	</div>
+</div>
+</main>`;
+
 describe(`event pages`, () => {
 	it(`reads a normal event from JSON-LD instead of a related time tag`, () => {
 		expect(eventHtml).toContain(`<time datetime="2026-11-19T18:00:00+01:00">`);
@@ -103,6 +130,18 @@ describe(`event pages`, () => {
 		expect(scraper.extractHost(occurrenceHtml)).toBe(`Eva-Maria Yoga`);
 		expect(scraper.extractHostLink(occurrenceHtml)).toBe(`https://sei.jetzt/o/eva-maria-yoga`);
 		expect(scraper.extractOccurrenceUrls(occurrenceHtml)).toEqual([]);
+	});
+
+	it(`keeps the street when the venue is shown together with Online`, () => {
+		expect(scraper.extractAddress(mixedAttendanceHtml)).toEqual([
+			`Haus Kroneck-Salis`,
+			`Schloßstraße 17`,
+			`49186 Bad Iburg`,
+		]);
+	});
+
+	it(`reads an online-only venue as Online`, () => {
+		expect(scraper.extractAddress(onlineHtml)).toEqual([`Online`]);
 	});
 
 	it(`maps a page into an event`, async () => {

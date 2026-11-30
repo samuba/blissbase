@@ -81,6 +81,36 @@ describe(`evaluateScrapeHealth`, () => {
 			.toEqual([`description filled in 0% of events (baseline 90%)`]);
 	});
 
+	it(`treats a fully online batch as having nothing to geocode`, () => {
+		const events = Array.from({ length: 4 }, () => event({ address: [`Online`], latitude: null, longitude: null }));
+		const health = evaluateScrapeHealth({ source: `seijetzt`, events, baseline: { coordinates: 0.98 } });
+		expect(health.fillRates.coordinates).toBe(1);
+		expect(health.ok).toBe(true);
+	});
+
+	it(`does not count online-only events against coordinate coverage`, () => {
+		const events = [
+			event(),
+			...Array.from({ length: 9 }, () => event({ address: [`Online`], latitude: null, longitude: null })),
+		];
+		const health = evaluateScrapeHealth({ source: `seijetzt`, events, baseline: { coordinates: 0.98 } });
+		expect(health.fillRates.coordinates).toBe(1);
+		expect(health.onlineOnlyCount).toBe(9);
+		expect(health.ok).toBe(true);
+		expect(formatScrapeHealthLine(health)).toContain(`10 events, 9 online, 0 invalid`);
+	});
+
+	it(`still fails when events that have a place are missing coordinates`, () => {
+		const events = [
+			event({ latitude: null, longitude: null }),
+			...Array.from({ length: 9 }, () => event({ address: [`Online`], latitude: null, longitude: null })),
+		];
+		const health = evaluateScrapeHealth({ source: `seijetzt`, events, baseline: { coordinates: 0.98 } });
+		expect(health.fillRates.coordinates).toBe(0);
+		expect(health.ok).toBe(false);
+		expect(health.problems).toEqual([`coordinates filled in 0% of events (baseline 98%)`]);
+	});
+
 	it(`tolerates moderate coverage drops and ignores rarely filled baseline fields`, () => {
 		const events = [event({ price: null }), event(), event({ hostLink: null }), event({ hostLink: null })];
 		const health = evaluateScrapeHealth({ source: `tribehaus`, events, baseline: { price: 1, hostLink: 0.3 } });
