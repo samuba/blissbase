@@ -27,6 +27,12 @@ describe(`matchesBlackListWords`, () => {
 		expect(matchesBlackListWords(`Abend mit Faszien-Yoga`)).toBe(true);
 	});
 
+	it(`filters yoga teacher training titles`, () => {
+		expect(matchesBlackListWords(`200h Yoga Teacher Training Bali`)).toBe(true);
+		expect(matchesBlackListWords(`Yoga-Teacher-Training Intensive`)).toBe(true);
+		expect(matchesBlackListWords(`yoga teacher training`)).toBe(true);
+	});
+
 	it(`does not match conscious event titles`, () => {
 		expect(matchesBlackListWords(`Ecstatic Dance Berlin`)).toBe(false);
 		expect(matchesBlackListWords(`Tantra Abend`)).toBe(false);
