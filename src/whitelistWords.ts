@@ -35,6 +35,8 @@ const blackListWords = [
 	"slow flow",
 	"pilates",
 	"beginner yoga",
+	"yoga teacher training",
+	"yoga-teacher-training",
 	"Engpassdehnungskurs",
 	"Faszienyoga",
 	"Faszien-Yoga",
