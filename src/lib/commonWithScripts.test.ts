@@ -27,6 +27,7 @@ describe(`scraper source groups`, () => {
 	it(`groups Bali / Indonesia scrapers under bali`, () => {
 		expect(getSourcesForScraperSourceGroup(`bali`)).toContain(`balievents`);
 		expect(getSourcesForScraperSourceGroup(`bali`)).toContain(`megatix_indonesia`);
+		expect(getSourcesForScraperSourceGroup(`bali`)).toContain(`alchemybali`);
 		expect(getSourcesForScraperSourceGroup(`vietnam`)).toEqual([`whatsupdanang`]);
 	});
 

@@ -77,6 +77,12 @@ export const WEBSITE_SCRAPER_CONFIG = {
 		retryOnNewIp: true,
 		group: `bali`,
 	},
+	alchemybali: {
+		module: "./scrape-alchemybali.ts",
+		label: "Alchemy Bali",
+		url: "https://momence.com/u/alchemy-yoga-&-meditation-center-Gihy9H",
+		group: `bali`,
+	},
 	tantrakalender: { module: "./scrape-tantrakalender.ts", label: "Tantrakalender", url: "https://tantrakalender.de", group: `germany` },
 	tantrazentrumleipzig: {
 		module: "./scrape-tantrazentrumleipzig.ts",
