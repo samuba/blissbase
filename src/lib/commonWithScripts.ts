@@ -77,9 +77,9 @@ export const WEBSITE_SCRAPER_CONFIG = {
 		retryOnNewIp: true,
 		group: `bali`,
 	},
-	alchemyubud: {
-		module: "./scrape-alchemyubud.ts",
-		label: "Alchemy Ubud",
+	alchemybali: {
+		module: "./scrape-alchemybali.ts",
+		label: "Alchemy Bali",
 		url: "https://momence.com/u/alchemy-yoga-&-meditation-center-Gihy9H",
 		group: `bali`,
 	},

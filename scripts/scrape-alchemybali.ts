@@ -1,14 +1,14 @@
 /**
- * Scrapes Alchemy Yoga & Meditation Center (Ubud) workshops via Momence’s
- * public host-schedule plugin API (readonly-api.momence.com).
+ * Scrapes Alchemy Yoga & Meditation Center workshops (Ubud + Uluwatu) via
+ * Momence’s public host-schedule plugin API (readonly-api.momence.com).
  *
  * Regular drop-in `fitness` classes are skipped; only `special-event-new`
  * workshop / special-event sessions are collected.
  *
  * Usage:
- *   bun run scripts/scrape-alchemyubud.ts
- *   bun run scripts/scrape-alchemyubud.ts --limit 10
- *   bun run scripts/scrape-alchemyubud.ts <json_file> ...
+ *   bun run scripts/scrape-alchemybali.ts
+ *   bun run scripts/scrape-alchemybali.ts --limit 10
+ *   bun run scripts/scrape-alchemybali.ts <json_file> ...
  */
 import type { ScrapedEvent } from "../src/lib/types.ts";
 import {
@@ -18,16 +18,25 @@ import {
 	sleep,
 } from "./common.ts";
 
-const SOURCE = `alchemyubud` as const;
-const HOST_ID = 23168;
-const HOST_SLUG = `alchemy-yoga-&-meditation-center-Gihy9H`;
-const HOST_PAGE = `https://momence.com/u/${HOST_SLUG}`;
+const SOURCE = `alchemybali` as const;
 const API_BASE = `https://readonly-api.momence.com`;
-const SESSIONS_URL = `${API_BASE}/host-plugins/host/${HOST_ID}/host-schedule/sessions`;
-const HOST_NAME = `Alchemy Yoga & Meditation Center - Ubud`;
 const TIMEZONE = `Asia/Makassar` as const;
 const PAGE_SIZE = 100;
 const SESSION_TYPES = [`special-event-new`] as const;
+const HOSTS = [
+	{
+		id: 23168,
+		slug: `alchemy-yoga-&-meditation-center-Gihy9H`,
+		name: `Alchemy Yoga & Meditation Center - Ubud`,
+		fallbackArea: `Ubud`,
+	},
+	{
+		id: 35289,
+		slug: `alchemy-yoga-&-meditation-center---uluwatu-qTBH2n`,
+		name: `Alchemy Yoga & Meditation Center - Uluwatu`,
+		fallbackArea: `Uluwatu`,
+	},
+] as const;
 const RUNNER_FLAGS = new Set([
 	`--clean`,
 	`--dry-run`,
@@ -40,14 +49,14 @@ export class WebsiteScraper implements WebsiteScraperInterface {
 	async scrapeWebsite(limit?: number): Promise<ScrapedEvent[]> {
 		const resolvedLimit = limit ?? parseCliArgs().limit;
 		console.error(
-			`Fetching Alchemy Ubud workshops via Momence${resolvedLimit ? ` (limit ${resolvedLimit})` : ``}...`,
+			`Fetching Alchemy Bali workshops via Momence (${HOSTS.map((h) => h.fallbackArea).join(` + `)})${resolvedLimit ? ` (limit ${resolvedLimit})` : ``}...`,
 		);
 
 		let rows: MomenceSession[];
 		try {
 			rows = await fetchWorkshopSessions({ limit: resolvedLimit });
 		} catch (error) {
-			console.error(`Failed to fetch Alchemy Ubud sessions:`, error);
+			console.error(`Failed to fetch Alchemy Bali sessions:`, error);
 			return [];
 		}
 		console.error(`Loaded ${rows.length} workshop sessions. Mapping...`);
@@ -177,7 +186,31 @@ export async function fetchWorkshopSessions({
 	limit?: number;
 } = {}): Promise<MomenceSession[]> {
 	const sessions: MomenceSession[] = [];
+
+	for (const host of HOSTS) {
+		if (limit != null && sessions.length >= limit) break;
+		const remaining = limit != null ? limit - sessions.length : undefined;
+		try {
+			const hostSessions = await fetchHostWorkshopSessions({ host, limit: remaining });
+			sessions.push(...hostSessions);
+		} catch (error) {
+			console.error(`Failed to fetch sessions for ${host.name}:`, error);
+		}
+	}
+
+	return limit ? sessions.slice(0, limit) : sessions;
+}
+
+export async function fetchHostWorkshopSessions({
+	host,
+	limit,
+}: {
+	host: AlchemyHost;
+	limit?: number;
+}): Promise<MomenceSession[]> {
+	const sessions: MomenceSession[] = [];
 	let page = 0;
+	const sessionsUrl = `${API_BASE}/host-plugins/host/${host.id}/host-schedule/sessions`;
 
 	while (true) {
 		const pageLimit = limit ? Math.min(PAGE_SIZE, limit - sessions.length) : PAGE_SIZE;
@@ -190,13 +223,16 @@ export async function fetchWorkshopSessions({
 		});
 		for (const type of SESSION_TYPES) params.append(`sessionTypes`, type);
 
-		const url = `${SESSIONS_URL}?${params}`;
+		const url = `${sessionsUrl}?${params}`;
 		const body = (await customFetch(url, { returnType: `json` })) as MomenceSessionsResponse;
 		const payload = Array.isArray(body?.payload) ? body.payload : [];
 		if (!payload.length) break;
 
-		sessions.push(...payload);
-		console.error(`  page ${page} — ${sessions.length} sessions so far`);
+		for (const session of payload) {
+			if (session.hostId == null) session.hostId = host.id;
+			sessions.push(session);
+		}
+		console.error(`  ${host.fallbackArea} page ${page} — ${sessions.length} sessions`);
 
 		const total = body.pagination?.totalCount;
 		if (typeof total === `number` && sessions.length >= total) break;
@@ -228,7 +264,8 @@ export function getEndAt(session: MomenceSession | undefined): string | undefine
 }
 
 export function getAddress(session: MomenceSession | undefined): string[] {
-	if (!session) return [`Ubud`, `Bali`, `Indonesia`];
+	const host = resolveHost(session);
+	const fallbackArea = host?.fallbackArea ?? `Bali`;
 
 	const lines: string[] = [];
 	const seen = new Set<string>();
@@ -241,14 +278,14 @@ export function getAddress(session: MomenceSession | undefined): string[] {
 		lines.push(text);
 	};
 
-	const location = session.location?.replace(/\s+/g, ` `).trim();
+	const location = session?.location?.replace(/\s+/g, ` `).trim();
 	if (location) {
 		for (const part of location.split(`,`)) push(part);
 	}
 
 	if (!lines?.length) {
 		push(`Alchemy Yoga & Meditation Center`);
-		push(`Ubud`);
+		push(fallbackArea);
 		push(`Bali`);
 		push(`Indonesia`);
 	} else {
@@ -302,13 +339,13 @@ export function getImageUrls(session: MomenceSession | undefined): string[] {
 }
 
 export function getHost(session: MomenceSession | undefined): string | undefined {
-	void session;
-	return HOST_NAME;
+	return resolveHost(session)?.name ?? `Alchemy Yoga & Meditation Center`;
 }
 
 export function getHostLink(session: MomenceSession | undefined): string | undefined {
-	void session;
-	return HOST_PAGE;
+	const host = resolveHost(session);
+	if (!host) return undefined;
+	return hostPage(host);
 }
 
 export function getContact(session: MomenceSession | undefined): string[] {
@@ -319,7 +356,7 @@ export function getContact(session: MomenceSession | undefined): string[] {
 		contacts.push(raw);
 	};
 
-	push(HOST_PAGE);
+	push(getHostLink(session));
 	push(getSourceUrl(session));
 	return contacts;
 }
@@ -327,6 +364,8 @@ export function getContact(session: MomenceSession | undefined): string[] {
 export function getTags(session: MomenceSession | undefined): string[] {
 	if (!session) return [];
 	const tags: string[] = [`Workshop`];
+	const area = resolveHost(session)?.fallbackArea;
+	if (area) tags.push(area);
 	const teacher = session.teacher?.replace(/\s+/g, ` `).trim();
 	if (teacher && !/^tbd\b/i.test(teacher)) tags.push(teacher);
 	return tags;
@@ -395,6 +434,25 @@ function firstRow(raw: string): MomenceSession | undefined {
 	return parseMomencePayload(raw)[0];
 }
 
+function resolveHost(session: MomenceSession | undefined): AlchemyHost | undefined {
+	if (!session) return HOSTS[0];
+	const byId = HOSTS.find((host) => host.id === session.hostId);
+	if (byId) return byId;
+
+	const location = session.location?.toLowerCase() ?? ``;
+	if (location.includes(`uluwatu`)) {
+		return HOSTS.find((host) => host.fallbackArea === `Uluwatu`);
+	}
+	if (location.includes(`ubud`)) {
+		return HOSTS.find((host) => host.fallbackArea === `Ubud`);
+	}
+	return HOSTS[0];
+}
+
+function hostPage(host: AlchemyHost) {
+	return `https://momence.com/u/${host.slug}`;
+}
+
 function isUpcoming({ startAt, endAt }: { startAt: string; endAt?: string }): boolean {
 	const now = Date.now() - 6 * 60 * 60 * 1000;
 	const endMs = endAt ? Date.parse(endAt) : Number.NaN;
@@ -445,6 +503,8 @@ if (import.meta.main) {
 		process.exit(1);
 	}
 }
+
+type AlchemyHost = (typeof HOSTS)[number];
 
 type MomenceSession = {
 	id?: number | null;
