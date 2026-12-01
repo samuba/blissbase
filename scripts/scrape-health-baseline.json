@@ -1,4 +1,17 @@
 {
+    "alchemyubud": {
+        "sourceUrl": 1,
+        "description": 1,
+        "address": 1,
+        "coordinates": 0,
+        "imageUrls": 1,
+        "price": 1,
+        "endAt": 1,
+        "host": 1,
+        "hostLink": 1,
+        "contact": 1,
+        "tags": 1
+    },
     "balievents": {
         "sourceUrl": 1,
         "description": 0.94,
