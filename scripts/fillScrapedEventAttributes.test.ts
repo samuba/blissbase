@@ -471,11 +471,11 @@ describe(`fillMissingEventAttributes`, () => {
 		});
 	});
 
-	it(`keeps a genuine hybrid listed when the description offers both`, async () => {
+	it(`skips already tagged hybrids instead of fake-venue checking them`, async () => {
 		const judgeEventAttributes = vi.fn(async () => ({
 			tags: [`yoga`],
 			isConscious: true,
-			descriptionSaysOnline: `both` as const,
+			descriptionSaysOnline: `yes` as const,
 		}));
 		const updateEventAttributes = vi.fn(async () => {});
 
@@ -484,7 +484,7 @@ describe(`fillMissingEventAttributes`, () => {
 				{
 					id: 19,
 					name: `Kundalini Yoga für Schwangere`,
-					description: `Vor Ort im Haus Kroneck-Salis und gleichzeitig online`,
+					description: `Vor Ort und online`,
 					address: [`Schloßstraße 17`, `49186 Bad Iburg`],
 					attendanceMode: `offline+online`,
 					tagSlugs: [`yoga`],
@@ -494,19 +494,12 @@ describe(`fillMissingEventAttributes`, () => {
 			updateEventAttributes,
 		});
 
-		expect(result).toEqual({ filled: 1, skipped: 0, failed: 0 });
-		expect(judgeEventAttributes).toHaveBeenCalledTimes(1);
-		expect(updateEventAttributes).toHaveBeenCalledWith({
-			ids: [19],
-			tagSlugs: [`yoga`],
-			language: undefined,
-			structure: undefined,
-			listed: undefined,
-			unlistReason: undefined,
-		});
+		expect(result).toEqual({ filled: 0, skipped: 1, failed: 0 });
+		expect(judgeEventAttributes).not.toHaveBeenCalled();
+		expect(updateEventAttributes).not.toHaveBeenCalled();
 	});
 
-	it(`unlists a hybrid when the description is online-only and the address is set`, async () => {
+	it(`does not unlist a hybrid even when the description says online`, async () => {
 		const judgeEventAttributes = vi.fn(async () => ({
 			tags: [`yoga`],
 			isConscious: true,
@@ -518,11 +511,11 @@ describe(`fillMissingEventAttributes`, () => {
 			events: [
 				{
 					id: 20,
-					name: `Face Yoga Ritual`,
-					description: `Nur online, kein Treffpunkt`,
-					address: [`Berlin`, `Some Street 1`],
+					name: `Kundalini Yoga für Schwangere`,
+					description: `Vor Ort und online`,
+					address: [`Schloßstraße 17`, `49186 Bad Iburg`],
 					attendanceMode: `offline+online`,
-					tagSlugs: [`yoga`],
+					tagSlugs: [],
 				},
 			],
 			judgeEventAttributes,
@@ -530,14 +523,13 @@ describe(`fillMissingEventAttributes`, () => {
 		});
 
 		expect(result).toEqual({ filled: 1, skipped: 0, failed: 0 });
-		expect(judgeEventAttributes).toHaveBeenCalledTimes(1);
 		expect(updateEventAttributes).toHaveBeenCalledWith({
 			ids: [20],
 			tagSlugs: [`yoga`],
 			language: undefined,
 			structure: undefined,
-			listed: false,
-			unlistReason: `fake_venue_online`,
+			listed: undefined,
+			unlistReason: undefined,
 		});
 	});
 

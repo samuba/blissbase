@@ -152,17 +152,12 @@ describe(`interpretEventAttributes`, () => {
 		});
 	});
 
-	it(`maps description_says_online yes, both, no, and unknown`, () => {
+	it(`maps description_says_online yes, no, and unknown`, () => {
 		expect(
 			interpretEventAttributes(
 				attributeAnswers({ description_says_online: { type: `choice`, choice: `yes`, confidence: 0.9 } }),
 			).descriptionSaysOnline,
 		).toBe(`yes`);
-		expect(
-			interpretEventAttributes(
-				attributeAnswers({ description_says_online: { type: `choice`, choice: `both`, confidence: 0.9 } }),
-			).descriptionSaysOnline,
-		).toBe(`both`);
 		expect(
 			interpretEventAttributes(
 				attributeAnswers({ description_says_online: { type: `choice`, choice: `no`, confidence: 0.9 } }),
@@ -171,6 +166,11 @@ describe(`interpretEventAttributes`, () => {
 		expect(
 			interpretEventAttributes(
 				attributeAnswers({ description_says_online: { type: `choice`, choice: `unknown`, confidence: 0.9 } }),
+			).descriptionSaysOnline,
+		).toBe(`unknown`);
+		expect(
+			interpretEventAttributes(
+				attributeAnswers({ description_says_online: { type: `choice`, choice: `both`, confidence: 0.9 } }),
 			).descriptionSaysOnline,
 		).toBe(`unknown`);
 		expect(

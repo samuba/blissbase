@@ -144,22 +144,10 @@ export async function askJevEventAttributes(text: string) {
 		state: { message: text },
 		questions: {
 			...eventAttributeQuestions(),
-			description_says_online: choice(`How does the description say people can attend?`, {
-				yes: {
-					what: `Online only. No in-person gathering.`,
-					examples: `Join via Zoom. Livestream only. This is a paid online meeting.`,
-					not: `A street address plus an online option is both, not yes.`,
-				},
-				both: {
-					what: `People can attend in person and online.`,
-					examples: `Vor Ort und online. In the studio or via Zoom.`,
-					not: `Online with no venue is yes. In person with no online option is no.`,
-				},
-				no: {
-					what: `In person, or the text does not offer an online way to attend.`,
-					not: `Mentioning Zoom or a livestream as the only way to attend is yes.`,
-				},
-				unknown: `Unclear whether people meet online, in person, or both.`,
+			description_says_online: choice(`Does the description make clear this is an online event?`, {
+				yes: `The text clearly says online, Zoom, livestream, virtual, or similar.`,
+				no: `The text describes an in-person event, or does not say it is online.`,
+				unknown: `Unclear whether people meet online or in person.`,
 			}),
 		},
 	});
@@ -258,7 +246,7 @@ function chosenDescriptionSaysOnline(
 	answer?: { choice: string; confidence: number },
 ): DescriptionSaysOnline {
 	if (!answer || answer.confidence < 0.5) return `unknown`;
-	if (answer.choice === `yes` || answer.choice === `both` || answer.choice === `no`) return answer.choice;
+	if (answer.choice === `yes` || answer.choice === `no`) return answer.choice;
 	return `unknown`;
 }
 
@@ -270,7 +258,7 @@ function isFalse(answer: NoulResponse) {
 	return answer.noul < NOUL_YES;
 }
 
-type DescriptionSaysOnline = `yes` | `both` | `no` | `unknown`;
+type DescriptionSaysOnline = `yes` | `no` | `unknown`;
 
 type JevAnswers = Awaited<ReturnType<typeof askJev>>["answers"];
 type EventAttributeAnswers = Awaited<ReturnType<typeof askJevEventAttributes>>["answers"];

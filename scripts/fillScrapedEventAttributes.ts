@@ -11,10 +11,9 @@ const AI_JUDGE_BACKOFF_CAP_MS = 10_000;
 
 /**
  * Fills missing Jev attributes on scraped events: tagSlugs, language, structure,
- * listed (from is_conscious, or descriptionSaysOnline=yes — online only — with an address
- * while attendance is offline or hybrid). A description that offers both stays listed.
+ * listed (from is_conscious, or descriptionSaysOnline=yes with a false offline address).
  * Unlisted rows are skipped. Already tagged rows are skipped unless they look like
- * fake-venue candidates (address set, and attendance is not already online).
+ * fake-venue candidates (address set + attendanceMode not online/hybrid).
  * Events that share name, host, source, and address share one Jev call.
  * @example
  * fillMissingEventAttributes({ events: upserted, updateEventAttributes })
@@ -143,7 +142,7 @@ function resolveUnlistReason({
 	attendanceMode,
 }: {
 	isConscious: boolean;
-	descriptionSaysOnline?: DescriptionSaysOnline;
+	descriptionSaysOnline?: `yes` | `no` | `unknown`;
 	hasAddress: boolean;
 	attendanceMode?: AttendanceMode | null;
 }): UnlistReason | undefined {
@@ -157,9 +156,9 @@ function isFakeVenueCandidate(event: EventToJudge) {
 	return !!event.address?.length && claimsNotOnline(event.attendanceMode);
 }
 
-/** Offline and hybrid both claim a place, so a street can still be a fake venue. */
+/** Hybrids already claim a real place via scraper attendanceMode; only pure offline is checked. */
 function claimsNotOnline(attendanceMode?: AttendanceMode | null) {
-	return attendanceMode !== `online`;
+	return attendanceMode !== `online` && attendanceMode !== `offline+online`;
 }
 
 function groupHasAddress(events: EventToJudge[]) {
@@ -242,10 +241,8 @@ type EventAttributes = {
 	language?: EventLanguage;
 	structure?: EventStructure;
 	isConscious: boolean;
-	descriptionSaysOnline?: DescriptionSaysOnline;
+	descriptionSaysOnline?: `yes` | `no` | `unknown`;
 };
-
-type DescriptionSaysOnline = `yes` | `both` | `no` | `unknown`;
 
 type EventAttributesUpdate = {
 	ids: number[];
