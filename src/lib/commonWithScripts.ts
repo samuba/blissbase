@@ -45,29 +45,11 @@ export const WEBSITE_SCRAPER_CONFIG = {
 		group: `bali`,
 	},
 	whatsupdanang: { module: "./scrape-whatsupdanang.ts", label: "WhatsUpDaNang", url: "https://whatsupdanang.com", group: `vietnam` },
-	whatsnewindonesia: {
-		module: "./scrape-whatsnewindonesia.ts",
-		label: "What's New Indonesia",
-		url: "https://whatsnewindonesia.com",
-		group: `bali`,
-	},
 	soulwise: { module: "./scrape-soulwise.ts", label: "Soulwise", url: "https://soulwise.io", group: `bali` },
 	balievents: { module: "./scrape-balievents.ts", label: "BaliEvents.co", url: "https://www.balievents.co", group: `bali` },
-	knowbali: { module: "./scrape-knowbali.ts", label: "KnowBali", url: "https://baliconnect-3a159.web.app", group: `bali` },
-	knowmadsbali: { module: "./scrape-knowmadsbali.ts", label: "Knowmads Bali", url: "https://knowmadsbali.com", group: `bali` },
 	balibuddy: { module: "./scrape-balibuddy.ts", label: "Bali Buddy", url: "https://balibuddy.app", group: `bali` },
-	balibyanilau: { module: "./scrape-balibyanilau.ts", label: "Bali by Anilau", url: "https://bali.anilau.com", group: `bali` },
-	balilive: { module: "./scrape-balilive.ts", label: "Bali Live", url: "https://bali.live", group: `bali` },
 	balifolio: { module: "./scrape-balifolio.ts", label: "BaliFolio", url: "https://balifolio.com", group: `bali` },
 	balicom: { module: "./scrape-balicom.ts", label: "Bali.com", url: "https://bali.com", group: `bali` },
-	balitravelhub: {
-		module: "./scrape-balitravelhub.ts",
-		label: "Bali Travel Hub",
-		url: "https://www.balitravelhub.com",
-		group: `bali`,
-	},
-	cooleventasia: { module: "./scrape-cooleventasia.ts", label: "Cool Event Asia", url: "https://cooleventasia.com", group: `bali` },
-	goers: { module: "./scrape-goers.ts", label: "GOERS", url: "https://www.goersapp.com", group: `bali` },
 	nowbali: { module: "./scrape-nowbali.ts", label: "NOW! Bali", url: "https://www.nowbali.co.id", group: `bali` },
 	seeevents: { module: "./scrape-seeevents.ts", label: "SEE Events Bali", url: "https://app.see.events", group: `bali` },
 	yogabarn: {
@@ -121,7 +103,6 @@ export const WEBSITE_SCRAPER_CONFIG = {
 		url: "https://www.soulcollective.eu",
 		group: `germany`,
 	},
-	fitra: { module: "./scrape-fitra.ts", label: "FITRA", url: "https://fitra.asia", group: `bali` },
 	facebook: { module: "./scrape-facebook.ts", label: "Facebook Events", url: "https://www.facebook.com/events/", group: `global` },
 	// lumaya: { module: './scrape-lumaya.ts' } wollen die mich verklagen?
 } as const satisfies Record<
