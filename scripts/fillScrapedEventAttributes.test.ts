@@ -471,6 +471,68 @@ describe(`fillMissingEventAttributes`, () => {
 		});
 	});
 
+	it(`skips already tagged hybrids instead of fake-venue checking them`, async () => {
+		const judgeEventAttributes = vi.fn(async () => ({
+			tags: [`yoga`],
+			isConscious: true,
+			descriptionSaysOnline: `yes` as const,
+		}));
+		const updateEventAttributes = vi.fn(async () => {});
+
+		const result = await fillMissingEventAttributes({
+			events: [
+				{
+					id: 19,
+					name: `Kundalini Yoga für Schwangere`,
+					description: `Vor Ort und online`,
+					address: [`Schloßstraße 17`, `49186 Bad Iburg`],
+					attendanceMode: `offline+online`,
+					tagSlugs: [`yoga`],
+				},
+			],
+			judgeEventAttributes,
+			updateEventAttributes,
+		});
+
+		expect(result).toEqual({ filled: 0, skipped: 1, failed: 0 });
+		expect(judgeEventAttributes).not.toHaveBeenCalled();
+		expect(updateEventAttributes).not.toHaveBeenCalled();
+	});
+
+	it(`does not unlist a hybrid even when the description says online`, async () => {
+		const judgeEventAttributes = vi.fn(async () => ({
+			tags: [`yoga`],
+			isConscious: true,
+			descriptionSaysOnline: `yes` as const,
+		}));
+		const updateEventAttributes = vi.fn(async () => {});
+
+		const result = await fillMissingEventAttributes({
+			events: [
+				{
+					id: 20,
+					name: `Kundalini Yoga für Schwangere`,
+					description: `Vor Ort und online`,
+					address: [`Schloßstraße 17`, `49186 Bad Iburg`],
+					attendanceMode: `offline+online`,
+					tagSlugs: [],
+				},
+			],
+			judgeEventAttributes,
+			updateEventAttributes,
+		});
+
+		expect(result).toEqual({ filled: 1, skipped: 0, failed: 0 });
+		expect(updateEventAttributes).toHaveBeenCalledWith({
+			ids: [20],
+			tagSlugs: [`yoga`],
+			language: undefined,
+			structure: undefined,
+			listed: undefined,
+			unlistReason: undefined,
+		});
+	});
+
 	it(`does not unlist when attendanceMode is already online`, async () => {
 		const judgeEventAttributes = vi.fn(async () => ({
 			tags: [`meditation`],

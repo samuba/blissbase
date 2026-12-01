@@ -7,7 +7,7 @@
  *   bun run scripts/scrape-seijetzt.ts
  *   bun run scripts/scrape-seijetzt.ts <html_file> ...
  */
-import { ScrapedEvent } from "../src/lib/types.ts";
+import { ScrapedEvent, type AttendanceMode } from "../src/lib/types.ts";
 import { readFile } from "node:fs/promises";
 import * as cheerio from 'cheerio';
 import {
@@ -29,21 +29,24 @@ export class WebsiteScraper implements WebsiteScraperInterface {
         this.requestDelayMs = REQUEST_DELAY_MS;
     }
 
-    private _parseAddressLines(addressStr: string | undefined): string[] {
+    private _parseAddressLines(addressStr: string | undefined, { allowMarkup = false }: { allowMarkup?: boolean } = {}): string[] {
         if (!addressStr) return [];
-        // console.error(`Parsing address HTML: ${addressStr.substring(0, 150)}...`);
-        if (addressStr.includes('<div class=') || addressStr.includes('role="status"')) {
-            return [];
-        }
-        addressStr = addressStr.replace(/<br\s*\/?>/gi, ',');
-        const textContent = addressStr.replace(/<[^>]*>/g, '');
-        const lines = textContent.split(',').map(part => part.trim()).filter(part =>
+        // Classed divs and status placeholders are usually the surrounding page, not an address.
+        // The venue block itself is allowed to contain them when the caller points at that block.
+        const markupWouldHideTheAddress = addressStr.includes(`<div class=`) || addressStr.includes(`role="status"`);
+        if (!allowMarkup && markupWouldHideTheAddress) return [];
+        if (addressStr.includes(`role="status"`) && !/\d{5}/.test(addressStr)) return [];
+
+        const textContent = addressStr.replace(/<br\s*\/?>/gi, `,`).replace(/<[^>]*>/g, ``);
+        const lines = textContent.split(`,`).map(part => part.trim()).filter(part =>
             part.length > 0 &&
-            !part.toLowerCase().includes('karte anzeigen') &&
-            !part.toLowerCase().includes('google map')
+            !part.toLowerCase().includes(`karte anzeigen`) &&
+            !part.toLowerCase().includes(`google map`) &&
+            !/^und$/i.test(part)
         );
-        // console.error(`Address lines extracted: ${JSON.stringify(lines)}`);
-        return lines;
+        const hasPostal = lines.some(line => /\d{5}/.test(line));
+        if (!hasPostal) return lines;
+        return lines.filter(line => !/^online$/i.test(line));
     }
 
     private async extractEventUrls(html: string): Promise<string[]> {
@@ -144,21 +147,15 @@ export class WebsiteScraper implements WebsiteScraperInterface {
         let addressLines: string[] | null = null;
         const addressFinders = [
             () => {
-                const veranstaltungsortText = $('div:contains("Veranstaltungsort"), h3:contains("Veranstaltungsort"), h4:contains("Veranstaltungsort"), dt:contains("Veranstaltungsort"), strong:contains("Veranstaltungsort")');
-                if (veranstaltungsortText.length > 0) {
-                    for (let i = 0; i < veranstaltungsortText.length; i++) {
-                        const element = $(veranstaltungsortText[i]);
-                        if (element.text().trim() === 'Veranstaltungsort' || element.text().trim().includes('Veranstaltungsort')) {
-                            const possibleContainers = [element.next(), element.parent(), element.parent().next()];
-                            for (const container of possibleContainers) {
-                                if (container.length > 0) {
-                                    const html = container.html();
-                                    if (html) { const lines = this._parseAddressLines(html); if (lines.length > 0) return lines; }
-                                }
-                            }
-                        }
-                    }
-                } return null;
+                const labels = $(`div, h3, h4, dt, strong`).filter((_, el) => $(el).text().trim() === `Veranstaltungsort`);
+                for (const el of labels.toArray()) {
+                    const html = $(el).next().html();
+                    if (!html) continue;
+                    // "Ort und Online" wraps the street in classed divs. That block is the address.
+                    const lines = this._parseAddressLines(html, { allowMarkup: true });
+                    if (lines.length) return lines;
+                }
+                return null;
             },
             () => {
                 const germanAddressRegex = /([A-Za-zäöüÄÖÜßs.-]+\s\d+,\s\d{5}\s[A-Za-zäöüÄÖÜßs.-]+)/g;
@@ -289,6 +286,28 @@ export class WebsiteScraper implements WebsiteScraperInterface {
         return `missing ${missing.join(`, `)}`;
     }
 
+    /**
+     * JSON-LD `eventAttendanceMode` is the source of truth.
+     * Mixed pages also say "Online" next to the street; that word is not kept in the address.
+     */
+    extractAttendanceMode(html: string): AttendanceMode {
+        const fromJsonLd = attendanceModeFromJsonLd(readJsonLdEvent(html));
+        if (fromJsonLd) return fromJsonLd;
+
+        const $ = cheerio.load(html);
+        const venueText = $(`div, h3, h4, dt, strong`)
+            .filter((_, el) => $(el).text().trim() === `Veranstaltungsort`)
+            .first()
+            .next()
+            .text();
+        const saysOnline = /\bonline\b/i.test(venueText);
+        const lines = (this.extractAddress(html) ?? []).map((line) => line.trim()).filter(Boolean);
+        const hasPlace = lines.some((line) => !/^(online|live online|zoom|livestream|webinar|remote)$/i.test(line));
+        if (saysOnline && hasPlace) return `offline+online`;
+        if (saysOnline || (lines.length > 0 && !hasPlace)) return `online`;
+        return `offline`;
+    }
+
     extractTags(html: string): string[] | undefined {
         const $ = cheerio.load(html, { decodeEntities: true });
         const tagsSet = new Set<string>();
@@ -331,8 +350,9 @@ export class WebsiteScraper implements WebsiteScraperInterface {
             endAt = undefined;
         }
 
+        const address = this.extractAddress(html) || [];
         const coordinates = await geocodeAddressCached({
-            addressLines: this.extractAddress(html) || [],
+            addressLines: address,
             apiKey: process.env.GOOGLE_MAPS_API_KEY || ``
         });
 
@@ -342,7 +362,8 @@ export class WebsiteScraper implements WebsiteScraperInterface {
             name,
             startAt,
             endAt,
-            address: this.extractAddress(html) || [],
+            address,
+            attendanceMode: this.extractAttendanceMode(html),
             price,
             priceIsHtml: price?.startsWith('<div>') ?? false,
             description: this.extractDescription(html) ?? null,
@@ -549,6 +570,34 @@ if (import.meta.main) {
     }
 }
 
+function attendanceModeFromJsonLd(event: JsonLdNode | undefined): AttendanceMode | undefined {
+    if (!event) return undefined;
+    const modes = attendanceModeValues(event.eventAttendanceMode);
+    const locations = locationNodes(event.location);
+    const hasVirtual = locations.some((node) => jsonLdTypeIncludes(node, `VirtualLocation`));
+    const hasPlace = locations.some((node) => jsonLdTypeIncludes(node, `Place`));
+    if (modes.some((mode) => /MixedEventAttendanceMode/i.test(mode)) || (hasVirtual && hasPlace)) return `offline+online`;
+    if (modes.some((mode) => /OnlineEventAttendanceMode/i.test(mode)) || hasVirtual) return `online`;
+    if (modes.some((mode) => /OfflineEventAttendanceMode/i.test(mode)) || hasPlace) return `offline`;
+    return undefined;
+}
+
+function attendanceModeValues(value: unknown): string[] {
+    const values = Array.isArray(value) ? value : [value];
+    return values.filter((mode): mode is string => typeof mode === `string`);
+}
+
+function locationNodes(location: unknown): JsonLdNode[] {
+    const values = Array.isArray(location) ? location : [location];
+    return values.filter(isJsonLdNode);
+}
+
+function jsonLdTypeIncludes(node: JsonLdNode, type: string) {
+    const nodeType = node[`@type`];
+    if (nodeType === type) return true;
+    return Array.isArray(nodeType) && nodeType.includes(type);
+}
+
 type JsonLdNode = {
     "@type"?: unknown;
     "@graph"?: unknown;
@@ -557,5 +606,7 @@ type JsonLdNode = {
     name?: unknown;
     url?: unknown;
     organizer?: unknown;
+    eventAttendanceMode?: unknown;
+    location?: unknown;
 };
 

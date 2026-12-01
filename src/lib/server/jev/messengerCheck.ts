@@ -244,7 +244,7 @@ function chosenEventLanguage(answer: { choice: string; confidence: number }): Ev
 
 function chosenDescriptionSaysOnline(
 	answer?: { choice: string; confidence: number },
-): `yes` | `no` | `unknown` {
+): DescriptionSaysOnline {
 	if (!answer || answer.confidence < 0.5) return `unknown`;
 	if (answer.choice === `yes` || answer.choice === `no`) return answer.choice;
 	return `unknown`;
@@ -257,6 +257,8 @@ function isTrue(answer: NoulResponse) {
 function isFalse(answer: NoulResponse) {
 	return answer.noul < NOUL_YES;
 }
+
+type DescriptionSaysOnline = `yes` | `no` | `unknown`;
 
 type JevAnswers = Awaited<ReturnType<typeof askJev>>["answers"];
 type EventAttributeAnswers = Awaited<ReturnType<typeof askJevEventAttributes>>["answers"];

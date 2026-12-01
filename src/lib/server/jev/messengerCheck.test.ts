@@ -170,6 +170,11 @@ describe(`interpretEventAttributes`, () => {
 		).toBe(`unknown`);
 		expect(
 			interpretEventAttributes(
+				attributeAnswers({ description_says_online: { type: `choice`, choice: `both`, confidence: 0.9 } }),
+			).descriptionSaysOnline,
+		).toBe(`unknown`);
+		expect(
+			interpretEventAttributes(
 				attributeAnswers({ description_says_online: { type: `choice`, choice: `yes`, confidence: 0.2 } }),
 			).descriptionSaysOnline,
 		).toBe(`unknown`);

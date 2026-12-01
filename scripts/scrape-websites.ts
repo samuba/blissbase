@@ -273,7 +273,7 @@ async function main() {
             imageUrls: x.imageUrls?.filter(x => x),
             description: cleanProseHtml(x.description),
             ...listingFromNameAndSource({ name: cleanedName, source: x.source }),
-            attendanceMode: detectAttendanceModeFromAddress({ address: x.address }),
+            attendanceMode: x.attendanceMode ?? detectAttendanceModeFromAddress({ address: x.address }),
         } satisfies InsertEvent;
     });
 
@@ -582,8 +582,10 @@ async function main() {
     }
 
     /**
-     * Detects event attendance mode from address text.
-     * Returns `online` when the address clearly contains virtual meeting hints, otherwise `offline`.
+     * Detects event attendance mode from address text when the scraper did not set one.
+     * Returns `online` when the address is only a virtual meeting hint, otherwise `offline`.
+     * A street plus "Online" is not detected here: sei.jetzt sets `offline+online` from JSON-LD
+     * and then drops the word Online from the address so geocoding keeps the street.
      * Example: detectAttendanceModeFromAddress({ address: ['Zoom Link: https://zoom.us/j/123'] }) // 'online'
      */
     function detectAttendanceModeFromAddress({ address }: { address: string[] | null | undefined }): InsertEvent['attendanceMode'] {
