@@ -1,6 +1,6 @@
 /**
  * Scrapes Bali Buddy app events via the public WordPress API on balibuddy.app
- * (`/wp-json/v1/event-date-listing`). Distinct from balibuddies.com HTML scrapers.
+ * (`/wp-json/v1/event-date-listing`).
  *
  * Usage:
  *   bun run scripts/scrape-balibuddy.ts

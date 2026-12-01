@@ -58,10 +58,7 @@ export const WEBSITE_SCRAPER_CONFIG = {
 	balibuddy: { module: "./scrape-balibuddy.ts", label: "Bali Buddy", url: "https://balibuddy.app", group: `bali` },
 	balibyanilau: { module: "./scrape-balibyanilau.ts", label: "Bali by Anilau", url: "https://bali.anilau.com", group: `bali` },
 	balilive: { module: "./scrape-balilive.ts", label: "Bali Live", url: "https://bali.live", group: `bali` },
-	visitbali: { module: "./scrape-visitbali.ts", label: "VisitBali", url: "https://visitbali.id", group: `bali` },
-	whatsonbali: { module: "./scrape-whatsonbali.ts", label: "What's On Bali", url: "https://whatsonbali.com", group: `bali` },
 	balifolio: { module: "./scrape-balifolio.ts", label: "BaliFolio", url: "https://balifolio.com", group: `bali` },
-	balibuddies: { module: "./scrape-balibuddies.ts", label: "Bali Buddies", url: "https://balibuddies.com", group: `bali` },
 	balicom: { module: "./scrape-balicom.ts", label: "Bali.com", url: "https://bali.com", group: `bali` },
 	balitravelhub: {
 		module: "./scrape-balitravelhub.ts",
