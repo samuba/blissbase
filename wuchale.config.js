@@ -24,7 +24,8 @@ export default defineConfig({
                 'src/**/+{page,layout}.{js,ts}',
                 'src/**/+{page,layout}.server.{js,ts}',
                 'src/lib/components/tabsNav.ts',
-                'src/lib/eventCategories.ts'
+                'src/lib/eventCategories.ts',
+                'src/lib/changelog.ts',
             ],
         })
     },

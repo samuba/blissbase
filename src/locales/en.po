@@ -5128,3 +5128,204 @@ msgstr "Lena & Bamboo Shala"
 #, ai
 msgid "Reichweite von Blissbase"
 msgstr "Blissbase’s reach"
+
+#: src/lib/changelog.ts
+msgid "Wenn in deinem Radius keine Events sind, erweitert Blissbase die Suche automatisch."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Social-Links akzeptieren jetzt auch @handles und Profil-URLs."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Neue Seite für Hosts: warum und wie du Events auf Blissbase teilst."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Event-Bilder auf dem Handy wirken vollständiger und klarer."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Deutlich mehr Events aus Bali durch viele neue öffentliche Quellen."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Kontakt findest du auf dem Handy jetzt direkt in der unteren Leiste."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Den Hinweis zur App-Installation auf dem iPhone kannst du mit Okay schließen."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Angebote lassen sich jetzt genauso teilen wie Events."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Ein kleiner Hinweis hilft dir, deinen Ort für die Suche festzulegen."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Über die Kontakt-Blase erreichst du uns jederzeit mit Feedback."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Zwischen Deutsch und Englisch wechselst du direkt in der Fußzeile."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Die FAQ ist neu und beantwortet die wichtigsten Fragen rund um Blissbase."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Die FAQ zeigt aktuelle Event-Zahlen pro Land."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Ein kurzer Hinweis in der Navigation stellt die Angebote vor."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Die Über-uns-Seite hat einen frischen Look."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Wenn keine Events mehr kommen, kannst du Filter und Umkreis direkt anpassen."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "In der Fußzeile findest du Links zu Über, FAQ und mehr."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Mehr Atem- und Breathwork-Events durch neue Quellen."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Beim Eintragen von Events schlägt Blissbase passende Kategorien vor."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Die Event-Liste gliedert sich klarer in „morgen“ und „nächste Woche“."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Events und Angebote kannst du anlegen und dich erst am Schluss mit Google anmelden."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Anmeldung mit Google."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Neues, einfacheres Ortsfeld für die Suche."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Datenschutz und AGB sind ausgefüllt und erreichbar."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Wenn dein Event schon existiert, siehst du den bestehenden Eintrag."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Kategorien lassen sich im Filter-Dialog auswählen."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Angebote erscheinen jeden Tag in neuer Reihenfolge."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Von Events aus öffnest du den Ort direkt in Google Maps."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Frische goldene App-Icons."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Beim Erstellen von Events hilft die Orts-Autovervollständigung."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Nach dem Speichern gibt es kleine Erfolgs-Animationen."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Deine Events findest du übersichtlich auf einer eigenen Seite."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Events eintragen geht auch ohne vorherige Anmeldung."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Angebote bekommen schöne Vorschaubilder zum Teilen."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Neuigkeiten zu Angeboten erscheinen als Hinweise."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Angebote sind jetzt in der Navigation."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Event-Bilder kannst du heranzoomen."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Events erscheinen auf dem Desktop in einem übersichtlichen Raster."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Beschreibungen lassen sich mit einem komfortableren Editor schreiben."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Neu: Angebote – 1:1 Sessions und Services neben den Events."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Ortsangaben mit Google-Vorschlägen beim Suchen und Eintragen."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Datum und Uhrzeit haben klare Icons."
+msgstr ""
+
+#: src/routes/+page.svelte
+msgid "Auch im größeren Radius gibt es aktuell nur wenige Treffer."
+msgstr ""
+
+#. 0: eventsStore.pagination.extendedFromDistance; 1: eventsStore .pagination.distance
+#: src/routes/+page.svelte
+msgid "Keine Events im Radius von {0} km gefunden. Der Radius wurde daher auf {1} km erweitert."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Was ist neu"
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Kurze Einblicke in das, was sich bei Blissbase zuletzt geändert hat."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Zur FAQ"
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Was hat sich bei Blissbase zuletzt geändert?"
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Wenn dich interessiert, was sich kürzlich geändert hat oder woran wir arbeiten, schau im Changelog vorbei."
+msgstr ""
+
+#: src/lib/changelog.ts
+msgid "Zum Changelog"
+msgstr ""
