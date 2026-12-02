@@ -76,9 +76,8 @@ export const publicProfileFields = {
 		),
 		v.filterItems((link) => Boolean(link.value?.trim())),
 		v.mapItems((link) => {
-			if (link.type === `telegram`) {
-				link.value = link.value.replace(`@`, ``);
-			}
+			const host = USERNAME_HOSTS[link.type];
+			if (host) link.value = normalizeUsername(link.value, host);
 			return link;
 		}),
 		v.checkItems((link) => {
@@ -111,7 +110,7 @@ export const publicProfileFields = {
 				return true;
 			}
 			return true;
-		}, `Telegram username is invalid`),
+		}, `Telegram username is invalid. Enter only the name after t.me/, e.g. yogaanna`),
 		v.checkItems((link) => {
 			if (link.type === `youtube`) {
 				const value = link.value.trim();
@@ -128,37 +127,37 @@ export const publicProfileFields = {
 				return true;
 			}
 			return true;
-		}, `YouTube username is invalid`),
+		}, `YouTube username is invalid. Enter only the name after youtube.com/@, e.g. yogaanna`),
 		v.checkItems((link) => {
 			if (link.type === `instagram`) {
 				// Letters, numbers, . and _
-				// Max 30 chars, no spaces, symbols, @, no consecutive . or _, can't start with .
+				// Max 30 chars, no spaces, symbols, @, no consecutive dots, can't start or end with .
 				const value = link.value.trim();
 				if (
 					value.length === 0 ||
-					value.length >= 30 ||
+					value.length > 30 ||
 					!/^[A-Za-z0-9._]+$/.test(value) ||
-					/[\s@&+]/.test(value) || // forbidden chars
-					/\.\.|__|_\./.test(value) || // consecutive . or _
-					value[0] === "." // can't start with .
+					/\.\./.test(value) || // consecutive dots
+					value[0] === "." || // can't start with .
+					value.endsWith(`.`) // can't end with .
 				) {
 					return false;
 				}
 				return true;
 			}
 			return true;
-		}, `Instagram username is invalid`),
+		}, `Instagram username is invalid. Enter only the name after instagram.com/, e.g. yogaanna`),
 		v.checkItems((link) => {
 			if (link.type === `facebook`) {
 				const value = link.value.trim();
-				// Facebook usernames: at least 5 chars, alphanum and periods only
-				if (value.length < 5 || !/^[A-Za-z0-9.]+$/i.test(value)) {
+				// Facebook usernames: at least 5 chars, alphanum and periods only. `profile.php` has no username.
+				if (value.length < 5 || !/^[A-Za-z0-9.]+$/i.test(value) || value.toLowerCase() === `profile.php`) {
 					return false;
 				}
 				return true;
 			}
 			return true;
-		}, `Facebook username is invalid`),
+		}, `Facebook username is invalid. Enter only the name after facebook.com/, e.g. yogaanna`),
 		v.checkItems((link) => {
 			if (link.type === `tiktok`) {
 				const value = link.value.trim();
@@ -169,7 +168,7 @@ export const publicProfileFields = {
 				return true;
 			}
 			return true;
-		}, `TikTok username is invalid`),
+		}, `TikTok username is invalid. Enter only the name after tiktok.com/@, e.g. yogaanna`),
 		v.checkItems((link) => {
 			if (link.type === `website`) {
 				if (!link.value.startsWith("https://")) {
@@ -189,6 +188,71 @@ export const publicProfileFields = {
 } satisfies v.ObjectEntries;
 
 export const publicProfileFormSchema = v.object(publicProfileFields);
+
+const AT_PATH_HOSTS = new Set([`youtube.com`, `tiktok.com`]);
+
+// First path segment of a profile URL that is a site route, not a username.
+const RESERVED_PROFILE_PATHS = new Set([
+	`p`,
+	`reel`,
+	`reels`,
+	`stories`,
+	`share`,
+	`people`,
+	`groups`,
+	`pages`,
+	`watch`,
+	`shorts`,
+	`playlist`,
+	`channel`,
+	`user`,
+	`permalink.php`,
+	`profile.php`,
+	`joinchat`,
+	`t`,
+]);
+
+/**
+ * Turns `@handle` input and pasted profile URLs into the bare username.
+ * Post, reel, watch, and share links stay unchanged so the username check rejects them.
+ *
+ * @example
+ * normalizeUsername(`https://www.instagram.com/yoga.anna/?hl=de`, `instagram.com`); // `yoga.anna`
+ * normalizeUsername(`https://youtube.com/@yogaanna/videos`, `youtube.com`); // `yogaanna`
+ * normalizeUsername(`https://www.instagram.com/reel/Cabc123/`, `instagram.com`); // `https://www.instagram.com/reel/Cabc123/`
+ */
+function normalizeUsername(value: string, host: string) {
+	const urlPrefix = new RegExp(`^(https?://)?(www\\.|m\\.)?${host.replaceAll(`.`, `\\.`)}/`, `i`);
+	if (!urlPrefix.test(value)) return value.replace(/^@/, ``);
+
+	const path = value
+		.replace(urlPrefix, ``)
+		.replace(/[?#].*$/, ``)
+		.replace(/\/+$/, ``);
+	const segments = path.split(`/`).filter((segment) => segment.length > 0);
+	const first = segments[0];
+	if (!first) return value;
+
+	// YouTube and TikTok profile URLs are /@handle. /watch and /t/ are not.
+	if (AT_PATH_HOSTS.has(host)) {
+		if (!first.startsWith(`@`)) return value;
+		const handle = first.slice(1);
+		if (!handle) return value;
+		return handle;
+	}
+
+	const handle = first.replace(/^@/, ``);
+	if (!handle || RESERVED_PROFILE_PATHS.has(handle.toLowerCase())) return value;
+	return handle;
+}
+
+const USERNAME_HOSTS: Partial<Record<ProfileSocialType, string>> = {
+	instagram: `instagram.com`,
+	tiktok: `tiktok.com`,
+	facebook: `facebook.com`,
+	youtube: `youtube.com`,
+	telegram: `t.me`,
+};
 
 export const publicProfilePatchSchema = v.pipe(
 	v.partial(

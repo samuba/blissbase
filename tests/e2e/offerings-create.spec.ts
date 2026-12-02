@@ -230,7 +230,8 @@ test.describe("Offering creation", () => {
 		await expect(page.getByTestId(`offering-wizard-heading`)).toHaveAttribute(`data-step`, `profile`);
 		await page.getByTestId(`profile-name-input`).fill(`Social Fix User`);
 		await fillProfileBio(page, `Social fix bio`);
-		await addSocialLink(page, `not-a-domain`);
+		await addSocialLink(page);
+		await page.getByTestId(`social-link-value`).fill(`not-a-domain`);
 
 		await clickWizardPrimary(page);
 		const websiteError = page.getByText(`Website is not a valid URL`);
@@ -300,7 +301,8 @@ test.describe("Offering creation", () => {
 		await page.getByTestId(`profile-name-input`).fill(`Anonymous Preflight`);
 		await uploadRequiredProfileImages(page);
 		await fillProfileBio(page, `Anonymous preflight bio`);
-		await addSocialLink(page, `not-a-domain`);
+		await addSocialLink(page);
+		await page.getByTestId(`social-link-value`).fill(`not-a-domain`);
 
 		await clickWizardPrimary(page);
 		const websiteError = page.getByText(`Website is not a valid URL`);
