@@ -1362,8 +1362,8 @@ describe("Events Module - Happy Flow Tests", () => {
 					}),
 				);
 
-				expect(page1.pagination.distance).toBe(`50`);
-				expect(page1.pagination.extendedDistance).toBe(`150`);
+				expect(page1.pagination.distance).toBe(`150`);
+				expect(page1.pagination.extendedFromDistance).toBe(`50`);
 				expect(page1.pagination.totalEvents).toBe(15);
 				expect(page1.pagination.totalPages).toBe(2);
 				expect(page1.events).toHaveLength(8);
@@ -1372,16 +1372,14 @@ describe("Events Module - Happy Flow Tests", () => {
 					await fetchEventsWithRadiusFallback({
 						lat: berlinLat,
 						lng: berlinLng,
-						distance: `50`,
-						extendedDistance: page1.pagination.extendedDistance,
+						distance: page1.pagination.distance,
 						relevanceAt: page1.pagination.relevanceAt,
 						limit: 8,
 						page: 2,
 					}),
 				);
 
-				expect(page2.pagination.distance).toBe(`50`);
-				expect(page2.pagination.extendedDistance).toBe(`150`);
+				expect(page2.pagination.distance).toBe(`150`);
 				expect(page2.pagination.totalEvents).toBe(15);
 				expect(page2.events).toHaveLength(7);
 
@@ -1423,8 +1421,8 @@ describe("Events Module - Happy Flow Tests", () => {
 					}),
 				);
 
-				expect(result.pagination.distance).toBe(`50`);
-				expect(result.pagination.extendedDistance).toBe(`100`);
+				expect(result.pagination.distance).toBe(`100`);
+				expect(result.pagination.extendedFromDistance).toBe(`50`);
 				expect(result.pagination.totalEvents).toBe(1);
 				expect(result.events).toHaveLength(1);
 				expect(result.events[0]?.name).toBe(`Few Ring100 Event`);
@@ -1453,7 +1451,8 @@ describe("Events Module - Happy Flow Tests", () => {
 				);
 
 				expect(result.events).toHaveLength(1);
-				expect(result.pagination.extendedDistance).toBeNull();
+				expect(result.pagination.distance).toBe(`50`);
+				expect(result.pagination.extendedFromDistance).toBeNull();
 			});
 		});
 

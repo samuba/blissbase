@@ -60,7 +60,7 @@ export const load = (async ({ cookies, locals }) => {
 		...coarseCoords,
 		plzCity: pagination.plzCity,
 		distance: pagination.distance,
-		extendedDistance: pagination.extendedDistance,
+		extendedFromDistance: pagination.extendedFromDistance,
 		searchTerm: pagination.searchTerm,
 		sortBy: pagination.sortBy,
 		sortOrder: pagination.sortOrder,

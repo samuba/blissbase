@@ -52,7 +52,7 @@ export const fetchEventsWithCookiePersistence = command(loadEventsParamsSchema, 
 		...coarseCoords,
 		plzCity: result.pagination.plzCity,
 		distance: result.pagination.distance,
-		extendedDistance: result.pagination.extendedDistance,
+		extendedFromDistance: result.pagination.extendedFromDistance,
 		searchTerm: result.pagination.searchTerm,
 		sortBy: result.pagination.sortBy,
 		sortOrder: result.pagination.sortOrder,
@@ -62,13 +62,13 @@ export const fetchEventsWithCookiePersistence = command(loadEventsParamsSchema, 
 	});
 
 	// Save to cookie only if params have changed (and not on pagination)
-	if (hasChanged && params.page === 1) {
+	if ((hasChanged || result.pagination.distance !== params.distance) && params.page === 1) {
 		saveFiltersToCookie(cookies, {
 			...(savedFilters ?? {}),
 			startDate: params.startDate,
 			endDate: params.endDate,
 			plzCity: params.plzCity,
-			distance: params.distance,
+			distance: result.pagination.distance,
 			lat: params.lat,
 			lng: params.lng,
 			searchTerm: params.searchTerm,

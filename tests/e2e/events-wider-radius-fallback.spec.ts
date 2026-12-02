@@ -16,7 +16,7 @@ test.describe(`events wider radius fallback`, () => {
 		await clearTestEvents(page);
 	});
 
-	test(`extends to the smallest radius reaching at least 15 events, keeps selected radius, and supports endless scroll`, async ({
+	test(`extends to the smallest radius reaching at least 15 events, updates the location input radius, and supports endless scroll`, async ({
 		page,
 	}) => {
 		const baseTime = Date.now() + 24 * 60 * 60 * 1000;
@@ -55,16 +55,17 @@ test.describe(`events wider radius fallback`, () => {
 			`Keine Events im Radius von 50 km gefunden. Der Radius wurde daher auf 150 km erweitert.`,
 		);
 		await expect(page.getByTestId(`events-extended-radius-few`)).toHaveCount(0);
-		await expect(page.getByTestId(`plzCityInput-header-summary`)).toContainText(`50 km`);
+		await expect(page.getByTestId(`plzCityInput-header-summary`)).toContainText(`150 km`);
 		await expect(page.getByTestId(`event-card`)).toHaveCount(8);
 
 		// Trigger endless scroll to load the second page of extended-radius results
 		await page.getByTestId(`events-load-more`).scrollIntoViewIfNeeded();
 		await expect(page.getByTestId(`event-card`)).toHaveCount(16, { timeout: 10000 });
 
-		// Selected radius stays unchanged at 50 km even after loading all pages
+		// Extended-radius notice stays visible and radius controls reflect the widened 150 km radius
+		await expect(page.getByTestId(`events-extended-radius-label`)).toContainText(`150 km erweitert`);
 		await expect(page.getByTestId(`events-no-results`)).toContainText(`Keine weiteren Events gefunden`);
-		await expect(page.getByTestId(`events-no-results-radius-select`)).toHaveValue(`50`);
+		await expect(page.getByTestId(`events-no-results-radius-select`)).toHaveValue(`150`);
 	});
 
 	test(`falls back to the first larger radius with few-results copy when no step reaches 15`, async ({ page }) => {
@@ -103,7 +104,8 @@ test.describe(`events wider radius fallback`, () => {
 		await expect(page.getByTestId(`events-extended-radius-few`)).toContainText(
 			`Auch im größeren Radius gibt es aktuell nur wenige Treffer.`,
 		);
+		await expect(page.getByTestId(`plzCityInput-header-summary`)).toContainText(`100 km`);
 		await expect(page.getByTestId(`event-card`)).toHaveCount(2);
-		await expect(page.getByTestId(`events-no-results-radius-select`)).toHaveValue(`50`);
+		await expect(page.getByTestId(`events-no-results-radius-select`)).toHaveValue(`100`);
 	});
 });

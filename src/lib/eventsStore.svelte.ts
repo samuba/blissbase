@@ -16,7 +16,7 @@ type PaginationState = {
 	limit: number;
 	plzCity?: string | null;
 	distance?: string | null;
-	extendedDistance?: string | null;
+	extendedFromDistance?: string | null;
 	lat?: number | null;
 	lng?: number | null;
 	searchTerm?: string | null;
@@ -38,7 +38,7 @@ function initialPagination() {
 		limit: 8,
 		sortBy: "time",
 		sortOrder: "asc",
-		extendedDistance: null,
+		extendedFromDistance: null,
 		relevanceAt: null,
 	} satisfies PaginationState;
 }
@@ -114,9 +114,9 @@ export class EventsStore {
 		const requestParams = {
 			...params,
 			relevanceAt: append ? (this.pagination.relevanceAt ?? null) : null,
-			extendedDistance: append ? (this.pagination.extendedDistance ?? null) : null,
+			extendedFromDistance: append ? (this.pagination.extendedFromDistance ?? null) : null,
 		};
-		const applyPagination = (params: Parameters<typeof fetchEventsWithCookiePersistence>[0]) => {
+		const applyPagination = (params: Parameters<typeof fetchEventsWithCookiePersistence>[0], preserveExtendedFrom = false) => {
 			// Normalize undefined to null for consistency with PaginationState type.
 			// Preserve totals/relevance across optimistic request updates that omit them
 			// so canLoadMore stays correct if a request fails or is superseded.
@@ -127,7 +127,11 @@ export class EventsStore {
 				endDate: params.endDate ?? null,
 				plzCity: params.plzCity ?? null,
 				distance: params.distance ?? null,
-				extendedDistance: `extendedDistance` in params ? (params.extendedDistance ?? null) : this.pagination.extendedDistance,
+				extendedFromDistance: preserveExtendedFrom
+					? this.pagination.extendedFromDistance
+					: `extendedFromDistance` in params
+						? (params.extendedFromDistance ?? null)
+						: this.pagination.extendedFromDistance,
 				lat: params.lat ?? null,
 				lng: params.lng ?? null,
 				searchTerm: params.searchTerm ?? null,
@@ -160,7 +164,7 @@ export class EventsStore {
 				this.events = data.events ?? [];
 			}
 
-			applyPagination(data.pagination);
+			applyPagination(data.pagination, Boolean(append));
 		} catch (error) {
 			if (!append) throw error;
 			console.error("Failed to load more events", error);
@@ -186,7 +190,6 @@ export class EventsStore {
 				endDate: this.pagination.endDate,
 				plzCity: this.pagination.plzCity,
 				distance: this.pagination.distance,
-				extendedDistance: this.pagination.extendedDistance,
 				lat: this.pagination.lat,
 				lng: this.pagination.lng,
 				searchTerm: this.pagination.searchTerm,

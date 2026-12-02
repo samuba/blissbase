@@ -3,7 +3,7 @@ import { asc, count, gte, or, and, lt, isNotNull, lte, gt, sql, desc, eq, inArra
 import { today as getToday, parseDate, CalendarDate } from "@internationalized/date";
 import { reverseGeocodeCityCached } from "#lib/server/google.ts";
 import { resolveFilterCoordinates } from "#lib/server/locationDistance.ts";
-import { isValidDistance, largerDistanceValues, sanitizeLocationParams, WIDER_RADIUS_EVENT_THRESHOLD } from "#lib/locationFilter.ts";
+import { largerDistanceValues, sanitizeLocationParams, WIDER_RADIUS_EVENT_THRESHOLD } from "#lib/locationFilter.ts";
 import type { InsertEvent } from "#lib/types.ts";
 import { escapeRegex, type Modify } from "#lib/common.ts";
 import { resolveEventSourceFilter } from "#lib/commonWithScripts.ts";
@@ -316,27 +316,11 @@ export async function fetchEvents(params: LoadEventsParams) {
 /**
  * When page 1 returns 0 events for the selected radius, walk larger `ALLOWED_DISTANCE_VALUES`
  * until one yields at least {@link WIDER_RADIUS_EVENT_THRESHOLD} events (or fall back to the
- * first larger radius with any events). On `page > 1`, paginate against `params.extendedDistance`
- * while keeping `pagination.distance` as the user's selected radius.
+ * first larger radius with any events). Returns the widened radius in `pagination.distance`
+ * and records the empty starting radius in `pagination.extendedFromDistance`.
  */
 export async function fetchEventsWithRadiusFallback(params: LoadEventsParams) {
 	const page = Math.max(params.page ?? 1, 1);
-	const requestedExtendedDistance =
-		page > 1 && params.extendedDistance && isValidDistance(params.extendedDistance) ? params.extendedDistance : null;
-
-	if (requestedExtendedDistance) {
-		const selectedDistance = isValidDistance(params.distance) ? (params.distance ?? null) : null;
-		const extended = await fetchEvents({ ...params, distance: requestedExtendedDistance });
-		return {
-			...extended,
-			pagination: {
-				...extended.pagination,
-				distance: selectedDistance,
-				extendedDistance: requestedExtendedDistance as string | null,
-			},
-		};
-	}
-
 	const primary = await fetchEvents(params);
 	const selectedDistance = primary.pagination.distance;
 
@@ -352,7 +336,7 @@ export async function fetchEventsWithRadiusFallback(params: LoadEventsParams) {
 			...primary,
 			pagination: {
 				...primary.pagination,
-				extendedDistance: null as string | null,
+				extendedFromDistance: null as string | null,
 			},
 		};
 	}
@@ -376,8 +360,8 @@ export async function fetchEventsWithRadiusFallback(params: LoadEventsParams) {
 				pagination: {
 					...candidate.pagination,
 					plzCity: primary.pagination.plzCity,
-					distance: selectedDistance,
-					extendedDistance: nextDistance as string | null,
+					distance: nextDistance,
+					extendedFromDistance: selectedDistance as string | null,
 				},
 			};
 		}
@@ -393,8 +377,8 @@ export async function fetchEventsWithRadiusFallback(params: LoadEventsParams) {
 			pagination: {
 				...fewFallback.result.pagination,
 				plzCity: primary.pagination.plzCity,
-				distance: selectedDistance,
-				extendedDistance: fewFallback.distance as string | null,
+				distance: fewFallback.distance,
+				extendedFromDistance: selectedDistance as string | null,
 			},
 		};
 	}
@@ -403,7 +387,7 @@ export async function fetchEventsWithRadiusFallback(params: LoadEventsParams) {
 		...primary,
 		pagination: {
 			...primary.pagination,
-			extendedDistance: null as string | null,
+			extendedFromDistance: null as string | null,
 		},
 	};
 }
@@ -482,7 +466,6 @@ export const loadEventsParamsSchema = v.partial(
 		offset: v.nullable(v.number()),
 		plzCity: v.nullable(v.string()),
 		distance: v.nullable(v.string()),
-		extendedDistance: v.nullable(v.string()),
 		lat: v.nullable(v.number()),
 		lng: v.nullable(v.number()),
 		searchTerm: v.nullable(v.string()),
@@ -494,6 +477,7 @@ export const loadEventsParamsSchema = v.partial(
 		source: v.nullable(v.string()),
 		relevanceAt: v.nullable(v.pipe(v.string(), v.isoTimestamp())),
 		// these are not used as params but are returned in the pagination object
+		extendedFromDistance: v.nullable(v.string()),
 		totalEvents: v.nullable(v.number()),
 		totalPages: v.nullable(v.number()),
 	}),
