@@ -1,10 +1,12 @@
 <script lang="ts">
 	/* @wc-include */
+	import { getFaqChangelogCopy } from "#lib/changelog.ts";
 	import { routes } from "#lib/routes.ts";
 	import { localeStore } from "../../locales/localeStore.svelte";
 
 	let { data } = $props();
 	const faqCountryEventCounts = $derived(data.faqCountryEventCounts);
+	const faqChangelogCopy = getFaqChangelogCopy();
 </script>
 
 <div class="mx-auto w-full max-w-2xl px-4 py-4 md:py-0 md:pb-6">
@@ -248,13 +250,13 @@
 		</div>
 
 		<div class="card bg-base-100 p-6 shadow">
-			<h2 class="text-lg font-semibold">Was hat sich bei Blissbase zuletzt geändert?</h2>
+			<h2 class="text-lg font-semibold">{faqChangelogCopy.heading}</h2>
 			<div class="text-base-content/80 mt-2 space-y-3">
 				<p>
-					Wenn dich interessiert, was sich kürzlich geändert hat oder woran wir arbeiten, schau im Changelog vorbei.
+					{faqChangelogCopy.body}
 				</p>
 				<p>
-					<a href={routes.changelog()} class="link font-semibold" data-testid="faq-changelog-link">Zum Changelog</a>
+					<a href={routes.changelog()} class="link font-semibold" data-testid="faq-changelog-link">{faqChangelogCopy.linkLabel}</a>
 				</p>
 			</div>
 		</div>
