@@ -3,7 +3,7 @@
 	import FormFieldIssues from "#lib/components/FormFieldIssues.svelte";
 	import Select from "#lib/components/Select.svelte";
 	import { Dialog } from "#lib/components/dialog/index.ts";
-	import type { PublicProfileSocialLinks } from "#lib/rpc/profile.common.ts";
+	import { publicProfileFields, type PublicProfileSocialLinks } from "#lib/rpc/profile.common.ts";
 	import {
 		PROFILE_SOCIAL_TYPES,
 		socialIconClass,
@@ -15,6 +15,7 @@
 
 	import { flip } from "svelte/animate";
 	import { fade } from "svelte/transition";
+	import * as v from "valibot";
 
 	let {
 		socialLinks = $bindable(),
@@ -100,7 +101,12 @@
 			addLinkError = `Leerzeichen ist nicht erlaubt.`;
 			return;
 		}
-		syncSocialLinks([...socialLinks, { type, value: next }]);
+		const result = v.safeParse(publicProfileFields.socialLinks, [{ type, value: next }]);
+		if (!result.success) {
+			addLinkError = result.issues[0].message;
+			return;
+		}
+		syncSocialLinks([...socialLinks, ...result.output]);
 		addLinkDialogOpen = false;
 		resetAddLinkDialogForm();
 	}
@@ -175,6 +181,7 @@
 								</div>
 								<input
 									class="input peer w-full grow pl-0 text-sm"
+									data-testid="social-link-value"
 									spellcheck="false"
 									placeholder={socialValuePlaceholder(link.type)}
 									{...field[i].value.as(`text`)}
@@ -186,6 +193,7 @@
 							<input
 								id={`public-social-link-${link.type}-value`}
 								class="input input-bordered w-full"
+								data-testid="social-link-value"
 								type={getHtmlInputType(link.type)}
 								placeholder={socialValuePlaceholder(link.type)}
 								{...field[i].value.as(`text`)}
@@ -253,6 +261,7 @@
 							</div>
 							<input
 								class="input peer w-full grow pl-0 text-sm"
+								data-testid="add-social-link-value"
 								bind:value={pendingLinkValue}
 								spellcheck="false"
 								placeholder={pendingLinkType ? socialValuePlaceholder(pendingLinkType) : `Zuerst Typ wählen`}
@@ -272,7 +281,7 @@
 				</div>
 
 				{#if addLinkError}
-					<p class="text-error text-sm">{addLinkError}</p>
+					<p class="text-error text-sm" data-testid="add-social-link-error">{addLinkError}</p>
 				{/if}
 			</div>
 

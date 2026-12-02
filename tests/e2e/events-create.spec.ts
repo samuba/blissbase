@@ -188,7 +188,7 @@ test.describe("Event creation", () => {
 		expect(event.authorId).toBe(getE2EUserIdForEmail(anonymousNewEmail));
 	});
 
-	test("anonymous profile step shows social link errors on Weiter after OTP", async ({ page }) => {
+	test("anonymous profile step rejects an invalid social link in the add dialog and accepts @handles", async ({ page }) => {
 		await mockSupabaseOtpRequest(page);
 		await page.goto(`/events/new`);
 		await fillEventBasics(page, { name: `E2E Social Preflight Event` });
@@ -206,20 +206,26 @@ test.describe("Event creation", () => {
 		await page.getByTestId(`profile-name-input`).fill(`Anonymous Preflight`);
 		await uploadRequiredProfileImages(page);
 		await fillProfileBio(page, `Anonymous preflight bio`);
-		await addSocialLink(page, `not-a-domain`);
 
-		await clickWizardPrimary(page);
-		const websiteError = page.getByText(`Website is not a valid URL`);
-		await expect(websiteError.first()).toBeVisible();
-		await expect(page.getByTestId(`create-event-heading`)).toHaveAttribute(`data-step`, `profile`);
+		await page.getByTestId(`add-social-link`).click();
+		const dialog = page.getByTestId(`add-social-link-dialog`);
+		await dialog.getByTestId(`add-social-link-value`).fill(`not-a-domain`);
+		await dialog.getByTestId(`add-social-link-submit`).click();
+		await expect(dialog.getByTestId(`add-social-link-error`)).toHaveText(`Website is not a valid URL`);
+		await dialog.getByTestId(`add-social-link-value`).fill(`https://example.com/preflight`);
+		await dialog.getByTestId(`add-social-link-submit`).click();
+		await expect(dialog).toBeHidden();
 
-		await page.getByTestId(`remove-social-link`).click();
-		await expect(websiteError).toHaveCount(0);
-		await addSocialLink(page, `https://example.com/preflight`);
+		// The second link defaults to Instagram
+		await addSocialLink(page, `@yoga.anna`);
 		await clickWizardPrimary(page);
 
 		await expect(page).not.toHaveURL(/\/events\/new/, { timeout: 15000 });
-		await expect(websiteError).toHaveCount(0);
+		const profile = await getProfileById(page, getE2EUserIdForEmail(anonymousNewEmail));
+		expect(profile.socialLinks).toEqual([
+			{ type: `website`, value: `https://example.com/preflight` },
+			{ type: `instagram`, value: `yoga.anna` },
+		]);
 	});
 
 	test("anonymous complete profile skips the profile step and creates after OTP", async ({ page }) => {

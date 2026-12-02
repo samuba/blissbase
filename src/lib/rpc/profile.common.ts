@@ -76,9 +76,8 @@ export const publicProfileFields = {
 		),
 		v.filterItems((link) => Boolean(link.value?.trim())),
 		v.mapItems((link) => {
-			if (link.type === `telegram`) {
-				link.value = link.value.replace(`@`, ``);
-			}
+			const host = USERNAME_HOSTS[link.type];
+			if (host) link.value = normalizeUsername(link.value, host);
 			return link;
 		}),
 		v.checkItems((link) => {
@@ -111,7 +110,7 @@ export const publicProfileFields = {
 				return true;
 			}
 			return true;
-		}, `Telegram username is invalid`),
+		}, `Telegram username is invalid. Enter only the name after t.me/, e.g. yogaanna`),
 		v.checkItems((link) => {
 			if (link.type === `youtube`) {
 				const value = link.value.trim();
@@ -128,37 +127,38 @@ export const publicProfileFields = {
 				return true;
 			}
 			return true;
-		}, `YouTube username is invalid`),
+		}, `YouTube username is invalid. Enter only the name after youtube.com/@, e.g. yogaanna`),
 		v.checkItems((link) => {
 			if (link.type === `instagram`) {
 				// Letters, numbers, . and _
-				// Max 30 chars, no spaces, symbols, @, no consecutive . or _, can't start with .
+				// Max 30 chars, no spaces, symbols, @, no consecutive dots, can't start or end with .
 				const value = link.value.trim();
 				if (
 					value.length === 0 ||
-					value.length >= 30 ||
+					value.length > 30 ||
 					!/^[A-Za-z0-9._]+$/.test(value) ||
 					/[\s@&+]/.test(value) || // forbidden chars
-					/\.\.|__|_\./.test(value) || // consecutive . or _
-					value[0] === "." // can't start with .
+					/\.\./.test(value) || // consecutive dots
+					value[0] === "." || // can't start with .
+					value.endsWith(`.`) // can't end with .
 				) {
 					return false;
 				}
 				return true;
 			}
 			return true;
-		}, `Instagram username is invalid`),
+		}, `Instagram username is invalid. Enter only the name after instagram.com/, e.g. yogaanna`),
 		v.checkItems((link) => {
 			if (link.type === `facebook`) {
 				const value = link.value.trim();
-				// Facebook usernames: at least 5 chars, alphanum and periods only
-				if (value.length < 5 || !/^[A-Za-z0-9.]+$/i.test(value)) {
+				// Facebook usernames: at least 5 chars, alphanum and periods only. `profile.php` links have no username.
+				if (value.length < 5 || !/^[A-Za-z0-9.]+$/i.test(value) || value === `profile.php`) {
 					return false;
 				}
 				return true;
 			}
 			return true;
-		}, `Facebook username is invalid`),
+		}, `Facebook username is invalid. Enter only the name after facebook.com/, e.g. yogaanna`),
 		v.checkItems((link) => {
 			if (link.type === `tiktok`) {
 				const value = link.value.trim();
@@ -169,7 +169,7 @@ export const publicProfileFields = {
 				return true;
 			}
 			return true;
-		}, `TikTok username is invalid`),
+		}, `TikTok username is invalid. Enter only the name after tiktok.com/@, e.g. yogaanna`),
 		v.checkItems((link) => {
 			if (link.type === `website`) {
 				if (!link.value.startsWith("https://")) {
@@ -189,6 +189,29 @@ export const publicProfileFields = {
 } satisfies v.ObjectEntries;
 
 export const publicProfileFormSchema = v.object(publicProfileFields);
+
+/**
+ * Turns `@handle` input and pasted profile URLs into the bare username.
+ *
+ * @example
+ * normalizeUsername(`https://www.instagram.com/yoga.anna/?hl=de`, `instagram.com`); // `yoga.anna`
+ * normalizeUsername(`tiktok.com/@yoga.anna`, `tiktok.com`); // `yoga.anna`
+ */
+function normalizeUsername(value: string, host: string) {
+	const urlPrefix = new RegExp(`^(https?://)?(www\\.|m\\.)?${host.replace(`.`, `\\.`)}/`, `i`);
+	return value
+		.replace(urlPrefix, ``)
+		.replace(/^@/, ``)
+		.replace(/[/?#].*$/, ``);
+}
+
+const USERNAME_HOSTS: Partial<Record<ProfileSocialType, string>> = {
+	instagram: `instagram.com`,
+	tiktok: `tiktok.com`,
+	facebook: `facebook.com`,
+	youtube: `youtube.com`,
+	telegram: `t.me`,
+};
 
 export const publicProfilePatchSchema = v.pipe(
 	v.partial(
