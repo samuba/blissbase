@@ -46,8 +46,7 @@ Make sure the whole test suite runs succesfull after doing non trivial changes.
 
 ## i18n
 Wuchale is used for i18n.
-Never touch *.po files cuz they generate on the fly automatically.
-Use german Umlaute (ä,ö,ü etc) in all german texts.
+Use german Umlaute (ä,ö,ü etc) instead of ae, ue, oe etc in all german texts.
 
 ## Changelog
 Every new user-facing feature MUST include a short plain-language entry in `src/lib/changelog.ts` in the same PR (what users can do or notice, no jargon).
