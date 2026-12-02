@@ -50,7 +50,7 @@ Never touch *.po files cuz they generate on the fly automatically.
 Use german Umlaute (ä,ö,ü etc) in all german texts.
 
 ## Changelog
-When you ship a user-facing feature, add a short plain-language entry to `src/lib/changelog.ts` (what users can do or notice, no jargon).
+Every new user-facing feature MUST include a short plain-language entry in `src/lib/changelog.ts` in the same PR (what users can do or notice, no jargon).
 
 ## server communication
 Prefer rpc calls via svelte remote functions.
