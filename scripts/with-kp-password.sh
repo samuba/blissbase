@@ -5,7 +5,14 @@
 # E2E has no KeePass file (CI runners and Playwright workers). Env is already set.
 set -euo pipefail
 
-export KP_DB_PATH="${KP_DB_PATH:-/home/samuba/Dropbox/pws/blissbase.kdbx}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+default_db="$ROOT/blissbase.kdbx"
+# Resolve relative KP_DB_PATH against the repo root (not the caller's cwd).
+if [[ -z "${KP_DB_PATH:-}" ]]; then
+	export KP_DB_PATH="$default_db"
+elif [[ "$KP_DB_PATH" != /* ]]; then
+	export KP_DB_PATH="$ROOT/$KP_DB_PATH"
+fi
 
 if [[ ! -f "$KP_DB_PATH" ]]; then
 	if [[ "${E2E_TEST:-}" == "true" ]]; then
