@@ -59,6 +59,7 @@ msgstr "Email"
 #: src/routes/EventDetails.svelte
 #: src/routes/EventDetails.svelte
 #: src/routes/EventDetails.svelte
+#: src/routes/EventDetails.svelte
 msgid "Website"
 msgstr "Website"
 
@@ -584,9 +585,6 @@ msgstr "ArrowUp"
 msgid "Gib eine Kontakt-Methode ein, z.B. Email, Telefon, Website, WhatsApp, Telegram, etc."
 msgstr "Enter a contact method, e.g., email, phone, website, WhatsApp, Telegram, etc."
 
-#~ msgid "Anmelde Methode auswählen"
-#~ msgstr "Select registration method"
-
 #. 0: image.file.name
 #. 0: itemName
 #: src/lib/components/EventAutofill.svelte
@@ -706,12 +704,6 @@ msgstr "You currently have no events."
 msgid "Du hast noch keine vergangenen Events."
 msgstr "You don't have any past events yet."
 
-#~ msgid "Dir werden Events um <0/> angezeigt. Wenn das nicht dein Standort ist, ändere ihn unten."
-#~ msgstr "You're being shown events around <0/>. If that's not your location, change it below."
-
-#~ msgid "PS. Das Projekt ist noch in den Kinderschuhen und ich weiß noch nicht wohin es sich entwickelt. Deshalb bin ich sehr dankbar für jedes Feedback, Ideen und Kooperation: <0>hi@blissbase.app</0>"
-#~ msgstr ""
-
 #: src/routes/profile/favorites/+page.svelte
 msgid "Keine aktuellen Events in deinen Favoriten."
 msgstr "No upcoming events in your favorites."
@@ -790,9 +782,6 @@ msgstr "FAQ"
 msgid "Antworten auf die häufigsten Fragen rund um Blissbase."
 msgstr "Answers to the most common questions about Blissbase."
 
-#~ msgid "Deine Frage ist nicht dabei? <0>Schreib mir.</0>"
-#~ msgstr "Don't see your question? <0>Write to me.</0>"
-
 #: src/lib/components/ImageGalleryInput.svelte
 #: src/lib/components/LocationAutocompleteInput.svelte
 #: src/lib/components/LocationDistanceInput.svelte
@@ -815,18 +804,6 @@ msgstr "Recommended event"
 #: src/lib/eventDuplicateDraftToast.svelte.ts
 msgid "Ein Event mit diesem Namen sowie Start- und Endzeit existiert bereits."
 msgstr "An event with this name and the same start and end times already exists."
-
-#~ msgid "Für Regionen liegen gerade keine Zahlen vor."
-#~ msgstr "There are currently no figures available for the regions."
-
-#~ msgid "Ich will die achtsamen Communities Deutschlands zusammen bringen. Dafür sammel ich Events (über <0/>) aus <1>verschiedenen Regionen</1> und Quellen und machen sie hier zugänglich. Durchsuchbar, komfortabel, alles an einem Ort. <2/> Ich hoffe dir gefällt meine Arbeit."
-#~ msgstr ""
-
-#~ msgid "Welche Regionen werden unterstützt?"
-#~ msgstr "Which regions are supported?"
-
-#~ msgid "<0/> <1/> <2/>Neue Events"
-#~ msgstr "<0/> <1/> <2/>New events"
 
 #: src/lib/components/ProfileImageCropInput.svelte
 msgid "Bitte wähle eine Bilddatei."
@@ -1148,9 +1125,6 @@ msgstr "<0/> Offerings"
 #: src/routes/@/[slug]/+page.svelte
 msgid "<0/> Events"
 msgstr "<0/> Events"
-
-#~ msgid "Offerings-Hinweis ausblenden"
-#~ msgstr "Hide offerings notice"
 
 #. 0: normalizedSearchTerm
 #: src/routes/offerings/+page.svelte
@@ -1735,36 +1709,6 @@ msgstr "<0/> Back to FAQ"
 #: src/routes/offerings/+page.svelte
 msgid "Ob Coaching, Massage, Reiki oder Tarot-Reading – stell dein Angebot kostenlos ein und erreich die Menschen, die genau danach suchen."
 msgstr "Whether it's coaching, massage, reiki, or tarot readings—list your offering for free and reach the people who are looking for exactly that."
-
-#~ msgid "Du kannst Blissbase weltweit nutzen – am besten unterstützt sind zur Zeit die Regionen hier, mit der Anzahl <0>neuer Events der letzten zwei Monate</0>."
-#~ msgstr "You can use Blissbase worldwide – the regions shown here are currently the best supported, with the number of <0>new events from the last two months</0>."
-
-#~ msgid "Woher kommen die Events?"
-#~ msgstr "Where do the events come from?"
-
-#~ msgid "Von Veranstalter:innen, die ihre Termine direkt auf Blissbase teilen – und aus öffentlichen Kalendern, Websites und Community-Kanälen. So bleibt die achtsame Szene sichtbar, ohne dass du zehn Apps und Gruppen durchforsten musst."
-#~ msgstr "From organizers who share their dates directly on Blissbase – as well as from public calendars, websites, and community channels. This keeps the mindful scene visible without you having to scour ten apps and groups."
-
-#~ msgid "Die vollständige Liste findest du unter <0>Event-Quellen</0>."
-#~ msgstr "You can find the complete list under <0>Event sources</0>."
-
-#~ msgid "Wie kann ich selbst ein Event eintragen?"
-#~ msgstr "How can I add an event myself?"
-
-#~ msgid "Weitere Wege:"
-#~ msgstr "Other ways:"
-
-#~ msgid "<0>Telegram-Bot:</0> Schick deinen Event an <1>@blissbase_bot</1>. Wichtig: Beschreibung, Ort, Datum und Bild müssen in <2>einer einzigen Nachricht</2> stehen."
-#~ msgstr "<0>Telegram bot:</0> Send your event to <1>@blissbase_bot</1>. Important: The description, location, date, and image must all be included in <2>a single message</2>."
-
-#~ msgid "<0>Über eine Event-Quelle:</0> Trag deinen Termin auf einer der gelisteten Websites oder in einem Community-Kanal ein. Ich hole diese Quellen mehrmals täglich ab – nach ein paar Stunden solltest du dein Event hier sehen. Alle Quellen findest du unter <1>Event-Quellen</1>."
-#~ msgstr "<0>Via an event source:</0> Add your event to one of the listed websites or in a community channel. I check these sources several times a day – you should see your event here after a few hours. You can find all sources under <1>Event sources</1>."
-
-#~ msgid "Am einfachsten über <0>Event hinzufügen</0> auf der Startseite."
-#~ msgstr "The easiest way is via <0>Add event</0> on the homepage."
-
-#~ msgid "Für private Sessions und Services:"
-#~ msgstr "For private sessions and services:"
 
 #: src/routes/offerings/new/+page.svelte
 msgid "Angebot hinzufügen | Blissbase"
@@ -3708,26 +3652,10 @@ msgstr "Event Name *"
 msgid "Was ist Blissbase?"
 msgstr "What is Blissbase?"
 
-#, ai
-#~ msgid "Blissbase ist die App, in der du alle achtsamen Events an einem Ort findest – Ecstatic Dance, Workshops, Festivals, Community-Treffen und mehr."
-#~ msgstr "Blissbase is the app where you can find all mindful events in one place – ecstatic dance, workshops, festivals, community gatherings, and more."
-
-#, ai
-#~ msgid "Kostet die Nutzung etwas?"
-#~ msgstr "Does it cost anything to use?"
-
-#, ai
-#~ msgid "Nein. Blissbase zu nutzen ist kostenlos."
-#~ msgstr "No. Blissbase is free to use."
-
 #: src/routes/faq/+page.svelte
 #, ai
 msgid "Wie kann ich Feedback schicken oder Hallo sagen?"
 msgstr "How can I send feedback or say hello?"
-
-#, ai
-#~ msgid "Am einfachsten per Mail an hi@blissbase.app. Ich freue mich über jedes Feedback, Ideen, Korrekturen und Kooperationen."
-#~ msgstr "The easiest way is by email at hi@blissbase.app. I’m happy to receive any feedback, ideas, corrections, and collaboration proposals."
 
 #. 0: value
 #: src/lib/components/LocationDistanceInput.svelte
@@ -3913,6 +3841,7 @@ msgid "<0/> Erneut versuchen"
 msgstr "<0/> Try again"
 
 #: src/lib/components/EventsNoResults.svelte
+#: src/routes/EventDetails.svelte
 #, ai
 msgid "Vor Ort + Online"
 msgstr "On-site + online"
@@ -3926,10 +3855,6 @@ msgstr "Would you like to expand the radius?"
 #, ai
 msgid "Fehler beim laden weiterer Events."
 msgstr "Error loading more events."
-
-#, ai
-#~ msgid "✨ 1:1 Sessions & Services aus der Community ✨"
-#~ msgstr "✨ 1:1 Sessions & Services from the Community ✨"
 
 #: src/routes/about/+page.svelte
 msgid "Blissbase ist dein Portal zu achtsamen Events – für mehr Wohlbefinden, eine tiefere Verbindung zu dir selbst und zu anderen und für persönliches Wachstum."
@@ -3955,9 +3880,6 @@ msgstr "I don't prescribe one path: providers share their offerings and particip
 msgid "Ich wünsche mir, dass Menschen Events in ihrer Nähe finden, Gleichgesinnte kennenlernen und zusammen Gemeinschaft erleben."
 msgstr "I want people to find events happening around them, connect with others exploring similar paths and create community together."
 
-#~ msgid "Meine Vision: Blissbase als Portal für Wachstum und Verbindung, egal wo du dich auf der Welt und deiner persönlichen Reise befindest. ✨"
-#~ msgstr "My vision is for Blissbase to become a portal for growth and connection, wherever you are in the world and on your personal journey. ✨"
-
 #: src/routes/about/+page.svelte
 #: src/routes/hosts/+page.svelte
 msgid "Sam"
@@ -3968,57 +3890,25 @@ msgstr "Sam"
 msgid "Meine Vision: Blissbase als Portal für Wachstum und Verbindung, egal wo du dich auf der Welt und deiner persönlichen Reise befindest."
 msgstr "My vision: Blissbase as a portal for growth and connection, wherever you are in the world and on your personal journey."
 
-#, ai
-#~ msgid "Hier findest du 1:1 Sessions & Services"
-#~ msgstr "Here you’ll find 1:1 sessions & services"
-
 #: src/lib/components/OfferingsNavHintBubble.svelte
 #, ai
 msgid "Hier findest du 1:1 Sessions und Services"
 msgstr "Here you’ll find 1:1 sessions and services"
-
-#, ai
-#~ msgid "{0} Events"
-#~ msgstr "{0} events"
-
-#, ai
-#~ msgid "{0} bevorstehend"
-#~ msgstr "{0} upcoming"
-
-#, ai
-#~ msgid "Du kannst Blissbase weltweit nutzen – am besten unterstützt sind zur Zeit die Regionen hier, mit der Anzahl <0>aller Events und der bevorstehenden Termine</0>."
-#~ msgstr "You can use Blissbase worldwide – the regions listed here are currently best supported, with the number of <0>all events and upcoming dates</0>."
-
-#, ai
-#~ msgid "{0} / {1} upcoming"
-#~ msgstr "{0} / {1} upcoming"
 
 #: src/routes/faq/+page.svelte
 #, ai
 msgid "Für Länder liegen gerade keine Zahlen vor."
 msgstr "There are currently no numbers available for countries."
 
-#, ai
-#~ msgid "Du kannst Blissbase weltweit nutzen – am besten unterstützt sind zur Zeit die Länder hier, mit der Anzahl <0>aller Events und der bevorstehenden Termine</0>."
-#~ msgstr "You can use Blissbase worldwide – the countries currently best supported are listed here, along with the number of <0>all events and upcoming dates</0>."
-
 #: src/routes/faq/+page.svelte
 #, ai
 msgid "Welche Länder werden unterstützt?"
 msgstr "Which countries are supported?"
 
-#, ai
-#~ msgid "{0} Events • {1} bevorstehende"
-#~ msgstr "{0} events • {1} upcoming"
-
 #: src/routes/faq/+page.svelte
 #, ai
 msgid "Du kannst Blissbase weltweit nutzen – am besten unterstützt sind zur Zeit folgende Länder."
 msgstr "You can use Blissbase worldwide – the following countries are currently best supported."
-
-#, ai
-#~ msgid "{0} Events <0/> {1} bevorstehende"
-#~ msgstr "{0} events <0/> {1} upcoming"
 
 #: src/routes/faq/+page.svelte
 #, ai
@@ -4030,10 +3920,6 @@ msgstr "upcoming"
 msgctxt "faq-event-count"
 msgid "Events"
 msgstr "events"
-
-#, ai
-#~ msgid "Blissbase ist dein Portal für Wachstum und Entfaltung. Wir bringen Events und persönliche Angebote an einem Ort zusammen, die dein Wohlbefinden, deine persönliche Entwicklung und echte, tiefe Verbindung zwischen Menschen nähren."
-#~ msgstr "Blissbase is your portal for expansion. We bring events and personal offerings together in one place to support your wellbeing, personal growth, and deep human connection."
 
 #: src/routes/faq/+page.svelte
 #, ai
@@ -4080,10 +3966,6 @@ msgstr "Is Blissbase free?"
 msgid "<0>Events</0> finden zu einem festen Termin statt, zum Beispiel ein Workshop, ein Tanzabend, ein Festival oder ein Community-Treffen."
 msgstr "<0>Events</0> happen at a scheduled time, such as a workshop, dance, festival, or community gathering."
 
-#, ai
-#~ msgid "<0>Angebote</0> sind persönliche Sessions und Leistungen, die du auf Anfrage bekommst, etwa Coaching, eine Massage oder eine Einzelsession. Sie können vor Ort, online oder beides sein."
-#~ msgstr "<0>Offerings</0> are personal sessions and services available on request, such as coaching, massage, or a private session. They can be available in person, online, or both."
-
 #: src/routes/faq/+page.svelte
 #, ai
 msgid "Was ist der Unterschied zwischen Events und Angeboten?"
@@ -4119,30 +4001,6 @@ msgstr "Your profile helps people discover your work and explore what else you o
 msgid "Warum ein Profil anlegen, wenn ich Events oder Angebote anbiete?"
 msgstr "Why create a profile if I offer events or services?"
 
-#, ai
-#~ msgid "<0>Kategorien:</0> Tanz, Breathwork, Tantra, Meditation, Bewegung, Energiearbeit, Sound Healing, Körperarbeit, Musik, Beziehung, Persönliche Entwicklung, Spiritualität und Zeremonie. Noch mehr findest du unter „Sonstiges“."
-#~ msgstr "<0>Categories:</0> Dance, Breathwork, Tantra, Meditation, Movement, Energy Work, Sound Healing, Bodywork, Music, Relationship, Personal Growth, Spirituality, and Ceremony. You'll find even more under “Other”."
-
-#, ai
-#~ msgid "<0>Ort und Entfernung:</0> Gib eine Stadt oder Postleitzahl ein und wähle einen Suchradius oder „Überall“."
-#~ msgstr "<0>Location and distance:</0> Enter a city or postal code, then choose a search radius or “Everywhere”."
-
-#, ai
-#~ msgid "<0>Zeitraum:</0> Wähle bestimmte Tage oder „Diese Woche“, „Dieses Wochenende“, „Nächste Woche“, „Nächste 30 Tage“ oder „Alle zukünftigen Events“."
-#~ msgstr "<0>Time period:</0> Pick dates or choose “This week”, “This weekend”, “Next week”, “Next 30 days”, or “All upcoming events”."
-
-#, ai
-#~ msgid "<0>Teilnahme:</0> Wähle „Vor Ort“ oder „Online“."
-#~ msgstr "<0>Attendance:</0> Choose “In-Person” or “Online”."
-
-#, ai
-#~ msgid "Such nach Stichworten und kombiniere sie mit diesen Filtern:"
-#~ msgstr "Search by keyword and combine these filters:"
-
-#, ai
-#~ msgid "Sortieren kannst du nach Startzeit oder Distanz. Du findest wenig? Dann vergrößere den Radius oder Zeitraum, entferne eine Kategorie oder klick auf „Alle Filter zurücksetzen“."
-#~ msgstr "Sort by start time or distance. Finding only a little? Widen your distance or dates, remove a category, or select “Reset all filters”."
-
 #: src/routes/faq/+page.svelte
 #, ai
 msgid "Wie suche ich nach Events?"
@@ -4163,10 +4021,6 @@ msgstr "Just change the location to wherever you're heading and explore what's h
 msgid "Kann ich auch woanders als an meinem aktuellen Ort stöbern?"
 msgstr "Can I explore somewhere other than my current location?"
 
-#, ai
-#~ msgid "Wie finde ich Einzelsessions und persönliche Angebote?"
-#~ msgstr "How do I find private sessions and services?"
-
 #: src/routes/faq/+page.svelte
 #, ai
 msgid "Öffne <0>Angebote</0> und such nach Stichwort, Ort und Entfernung. Mit „Online Angebote auch anzeigen“ siehst du zusätzlich Sessions, die online stattfinden."
@@ -4177,10 +4031,6 @@ msgstr "Open <0>Offerings</0> and search by keyword, location, and distance. Sel
 msgid "Das hängt vom jeweiligen Event oder Angebot und von den Anbieter:innen ab. Nutze die Kontaktdaten oder Buchungshinweise im Eintrag – das kann ein Link sein, WhatsApp, Telegram, E-Mail oder eine Telefonnummer. Für manche Events musst du dich gar nicht anmelden."
 msgstr "It depends on the event or offering and the provider. Use the contact details or booking instructions in the listing – these may include a link, WhatsApp, Telegram, email, or a phone number. Some events don't require registration at all."
 
-#, ai
-#~ msgid "Auf manchen Profilen findest du außerdem Buttons zur Website und zu Instagram. Bei Events, die wir von anderen Plattformen gesammelt haben, führt dich der Link „Quelle“ zum ursprünglichen Eintrag."
-#~ msgstr "Some provider profiles also include website and Instagram buttons. For events collected from another platform, follow the “Source” link to the original listing."
-
 #: src/routes/faq/+page.svelte
 #, ai
 msgid "Tickets direkt über Blissbase zu buchen, ist für die Zukunft geplant."
@@ -4190,10 +4040,6 @@ msgstr "Ticketing through Blissbase is planned for the future."
 #, ai
 msgid "Wie bekomme ich mehr Infos oder buche ein Event oder Angebot?"
 msgstr "How do I get more information or book an event or offering?"
-
-#, ai
-#~ msgid "Klick auf <0>Event hinzufügen</0> und gib Name, Datum, Uhrzeit, Beschreibung, Ort oder Online-Format sowie die Anmeldedetails ein. Wenn es passt, ergänze Bilder, einen Preis und Tags."
-#~ msgstr "Select <0>Add event</0> and enter the name, date, time, description, location or online format, and registration details. Add images, a price, and tags where relevant."
 
 #: src/routes/faq/+page.svelte
 #, ai
@@ -4224,10 +4070,6 @@ msgstr "Open <0>Offerings</0> and select <1>Add offering</1>. Add your title, de
 #, ai
 msgid "Dein Angebot kann dann auf der Angebote-Seite und in deinem öffentlichen Profil erscheinen."
 msgstr "Your offering can then appear on the Offerings page and in your public profile."
-
-#, ai
-#~ msgid "Wie trage ich meine Einzelsessions oder Angebote ein?"
-#~ msgstr "How do I list my personal sessions or services?"
 
 #: src/routes/faq/+page.svelte
 #, ai
@@ -4284,10 +4126,6 @@ msgstr "How can I help bring my local community to Blissbase?"
 msgid "Am einfachsten per Mail an <0>hi@blissbase.app</0>. Wir freuen uns über jedes Feedback, Ideen, Korrekturen und Kooperationen."
 msgstr "The easiest way is an email to <0>hi@blissbase.app</0>. We're happy about any feedback, ideas, corrections, and collaborations."
 
-#, ai
-#~ msgid "Deine Frage ist nicht dabei? <0>Schreib uns.</0>"
-#~ msgstr "Can't find your question? <0>Write to us.</0>"
-
 #: src/routes/faq/+page.svelte
 #, ai
 msgid "Blissbase ist dein Portal für Wachstum und Entfaltung. Wir bringen Events sowie 1:1 Sessions und Services an einem Ort zusammen, die dein Wohlbefinden, deine persönliche Entwicklung und echte, tiefe Verbindung zwischen Menschen nähren."
@@ -4318,18 +4156,10 @@ msgstr "Select <0>Add event</0> and fill out the form."
 msgid "Deine Frage wurde nicht beantwortet? <0>Schreib uns.</0>"
 msgstr "Your question wasn't answered? <0>Write to us.</0>"
 
-#, ai
-#~ msgid "Such nach dem, was dich interessiert, und grenz die Ergebnisse mit den Filtern ein – etwa nach Kategorie, Ort, Zeitraum oder danach, ob ein Event vor Ort oder online stattfindet."
-#~ msgstr "Search for whatever interests you and narrow down the results with filters – such as category, location, time period, or whether an event is in person or online."
-
 #: src/routes/faq/+page.svelte
 #, ai
 msgid "Du findest wenig? Dann lockere einfach ein paar Filter und entdecke, was sonst noch los ist."
 msgstr "Not finding much? Just loosen a few filters and discover what else is happening."
-
-#, ai
-#~ msgid "In der Textsuche kannst du einfach frei eingeben, wonach dir ist, oder eine der Kategorien wählen. Mit den Filtern grenzt du die Ergebnisse weiter ein – etwa nach Ort, Zeitraum oder danach, ob ein Event vor Ort oder online stattfindet."
-#~ msgstr "Use the text search to type in whatever you're looking for, or pick one of the categories. Then narrow down the results with filters – such as location, time period, or whether an event is in person or online."
 
 #: src/routes/faq/+page.svelte
 #, ai
@@ -4350,18 +4180,6 @@ msgstr "English"
 #, ai
 msgid "<0/> 1:1 Sessions & Services aus der Community <1/>"
 msgstr "<0/> 1:1 Sessions & Services from the Community <1/>"
-
-#, ai
-#~ msgid "1:1 Sessions & Services aus der Community"
-#~ msgstr "1:1 Sessions & Services from the Community"
-
-#, ai
-#~ msgid "<0>✨AA</0> 1:1 Sessions & Services aus der Community <1/>"
-#~ msgstr "<0>✨AA</0> 1:1 Sessions & Services from the Community <1/>"
-
-#, ai
-#~ msgid "Was erwartet die Teilnehmenden? Ablauf, Voraussetzungen, Was mitbringen…"
-#~ msgstr "What can participants expect? Schedule, requirements, what to bring…"
 
 #: src/lib/components/EventForm.svelte
 #, ai
@@ -4413,10 +4231,6 @@ msgstr "Message me"
 msgid "Fragen, Feedback oder Ideen — ich freue mich über deine Nachricht."
 msgstr "Questions, feedback or ideas — I’d love to hear from you."
 
-#, ai
-#~ msgid "Was bietest du an? Für wen ist es geeignet? Wie läuft eine Session ab?"
-#~ msgstr "What do you offer? Who is it suitable for? How does a session work?"
-
 #: src/lib/components/Login.svelte
 #: src/lib/components/OtpStep.svelte
 #, ai
@@ -4433,39 +4247,11 @@ msgstr "e.g. private coaching session"
 msgid "z.B. Berlin oder 10115"
 msgstr "e.g. Berlin or 10115"
 
-#, ai
-#~ msgid "z.B. Sarah Meiers"
-#~ msgstr "e.g. Sarah Meiers"
-
 #. 0: getRandomNamePlaceholder()
 #: src/lib/components/EventForm.svelte
 #, ai
 msgid "z.B. {0}"
 msgstr "e.g. {0}"
-
-#, ai
-#~ msgid "z.B. 25 EUR oder Spende"
-#~ msgstr "e.g. 25 EUR or donation"
-
-#, ai
-#~ msgid "z.B. Musterstraße 12, Berlin"
-#~ msgstr "e.g. 12 Musterstraße, Berlin"
-
-#, ai
-#~ msgid "z.B. hallo@studio.de"
-#~ msgstr "e.g. hello@studio.com"
-
-#, ai
-#~ msgid "z.B. +49 170 1234567"
-#~ msgstr "e.g. +49 170 1234567"
-
-#, ai
-#~ msgid "z.B. https://studio.de/tickets"
-#~ msgstr "e.g. https://studio.com/tickets"
-
-#, ai
-#~ msgid "z.B. @deinusername"
-#~ msgstr "e.g. @yourusername"
 
 #: src/lib/components/TagsInput.svelte
 #, ai
@@ -4481,10 +4267,6 @@ msgstr "e.g. Sarah Meier"
 #, ai
 msgid "z.B. 25 EUR"
 msgstr "e.g. 25 EUR"
-
-#, ai
-#~ msgid "z.B. Private Couching Session"
-#~ msgstr "e.g. private coaching session"
 
 #: src/lib/components/EventForm.svelte
 #, ai
@@ -4507,18 +4289,10 @@ msgstr "https://www.example.com"
 msgid "@username"
 msgstr "@username"
 
-#, ai
-#~ msgid "Deine E-Mail"
-#~ msgstr "Your email"
-
 #: src/lib/components/ContactBubble.svelte
 #, ai
 msgid "Deine E-Mail-Adresse"
 msgstr "Your email address"
-
-#, ai
-#~ msgid "Auch Online"
-#~ msgstr "Also online"
 
 #: src/lib/components/AutoLocationHintBubble.svelte
 #, ai
@@ -4615,159 +4389,15 @@ msgstr "Loading sources… <0/>"
 msgid "Quellen"
 msgstr "Sources"
 
-#, ai
-#~ msgid "Mach deinen Workshop, Tanzabend oder Retreat auf Blissbase sichtbar und erreiche Menschen, die nach achtsamen Events suchen."
-#~ msgstr "Make your workshop, dance evening, or retreat visible on Blissbase and reach people looking for mindful events."
-
-#, ai
-#~ msgid "Für Hosts · Events kostenlos veröffentlichen | Blissbase"
-#~ msgstr "For Hosts · Publish Events for Free | Blissbase"
-
-#, ai
-#~ msgid "<0/>Blissbase für Hosts"
-#~ msgstr "<0/>Blissbase for Hosts"
-
-#, ai
-#~ msgid "Wer sucht gerade nach deinem <0>Event?</0>"
-#~ msgstr "Who’s looking for your <0>event?</0>"
-
-#, ai
-#~ msgid "Ob Ecstatic Dance, Atemsession oder Wochenendretreat – auf Blissbase finden dich Menschen, die genau so etwas erleben möchten."
-#~ msgstr "Whether it’s Ecstatic Dance, a breathwork session, or a weekend retreat, people looking for just that kind of experience can find you on Blissbase."
-
 #: src/routes/hosts/+page.svelte
 #, ai
 msgid "Event kostenlos eintragen <0/>"
 msgstr "Add your event for free <0/>"
 
-#, ai
-#~ msgid "Dein Event erscheint neben vielen weiteren achtsamen Events in Deutschland, Österreich, der Schweiz und Südostasien."
-#~ msgstr "Your event appears alongside many other mindful events in Germany, Austria, Switzerland, and Southeast Asia."
-
-#, ai
-#~ msgid "In der Nähe auftauchen"
-#~ msgstr "Get found nearby"
-
-#, ai
-#~ msgid "Wer einen Tanzabend in der eigenen Stadt oder einen Workshop am Urlaubsort sucht, kann nach Ort, Zeitraum und Kategorie filtern."
-#~ msgstr "People looking for a dance evening in their city or a workshop at their holiday destination can filter by location, date range, and category."
-
-#, ai
-#~ msgid "Mit einem Link einladen"
-#~ msgstr "Invite people with a link"
-
-#, ai
-#~ msgid "Teile deine Eventseite im Gruppenchat oder Newsletter. Gäste finden Termin, Ort und Beschreibung zusammen und können sich das Event merken."
-#~ msgstr "Share your event page in a group chat or newsletter. Guests can find the date, location, and description all in one place and save the event."
-
-#, ai
-#~ msgid "Über ein Event hinaus"
-#~ msgstr "Beyond a single event"
-
-#, ai
-#~ msgid "Auf deinem öffentlichen Profil sehen Gäste, wer hinter dem Event steht. Wer deinen Workshop mag, entdeckt hier auch deine nächsten Termine und Angebote."
-#~ msgstr "Your public profile lets guests see who’s behind the event. If they enjoy your workshop, they can also discover your upcoming events and offerings."
-
-#, ai
-#~ msgid "So finden Menschen den Weg zu dir"
-#~ msgstr "How people find their way to you"
-
-#, ai
-#~ msgid "Wann geht dein nächstes Event los?"
-#~ msgstr "When does your next event start?"
-
-#, ai
-#~ msgid "Event erstellen <0/>"
-#~ msgstr "Create an event <0/>"
-
-#, ai
-#~ msgid "Blissbase für Hosts"
-#~ msgstr "Blissbase for Hosts"
-
-#, ai
-#~ msgid "Lade auch die ein, die dich noch nicht kennen."
-#~ msgstr "Invite people who don’t know you yet."
-
-#, ai
-#~ msgid "Vielleicht ist jemand gerade neu in deiner Stadt und sucht einen Tanzabend. Oder jemand möchte zum ersten Mal zu einem Frauenkreis und kennt niemanden, der schon dort war. Mit einem Eintrag auf Blissbase machst du deine Einladung auch für diese Menschen sichtbar."
-#~ msgstr "Maybe someone has just moved to your city and is looking for a dance night. Or someone wants to attend a women’s circle for the first time and doesn’t know anyone who’s been before. A listing on Blissbase makes your invitation visible to these people, too."
-
-#, ai
-#~ msgid "Auf Reisen habe ich an jedem neuen Ort nach achtsamen Events gesucht, um Menschen kennenzulernen. Mit Blissbase möchte ich es leichter machen, an einem neuen Ort Anschluss zu finden. Schön, wenn dein Event dazugehört."
-#~ msgstr "When I travel, I look for mindful events in every new place to meet people. With Blissbase, I want to make it easier to find a sense of community in a new place. I’d love for your event to be part of it."
-
 #: src/routes/hosts/+page.svelte
 #, ai
 msgid "Sam, Gründer von Blissbase"
 msgstr "Sam, founder of Blissbase"
-
-#, ai
-#~ msgid "gelistete Events in sechs Ländern"
-#~ msgstr "listed events across six countries"
-
-#, ai
-#~ msgid "davon bevorstehende Events"
-#~ msgstr "of which are upcoming events"
-
-#, ai
-#~ msgid "Zusammengezählt für Deutschland, Österreich, die Schweiz, Indonesien, Thailand und Vietnam. Stand November 2026. <0>Aktuelle Zahlen je Land</0>"
-#~ msgstr "Totals for Germany, Austria, Switzerland, Indonesia, Thailand, and Vietnam. As of November 2026. <0>Current figures by country</0>"
-
-#, ai
-#~ msgid "Dein Flyer reicht für den Anfang"
-#~ msgstr "Your flyer is all you need to get started"
-
-#, ai
-#~ msgid "Lade deinen Flyer hoch oder füge deinen Einladungstext ein. Blissbase füllt die Felder für dich aus. Lies kurz drüber und ergänze, was deine Gäste vorab wissen sollten."
-#~ msgstr "Upload your flyer or paste in your invitation text. Blissbase will fill in the fields for you. Give it a quick read and add anything your guests should know beforehand."
-
-#, ai
-#~ msgid "Die Anmeldung bleibt bei dir"
-#~ msgstr "You stay in control of registration"
-
-#, ai
-#~ msgid "Du klärst Fragen gern persönlich per WhatsApp? Oder nutzt du schon eine Ticketseite? Hinterlege deinen Kontakt oder Link. Du bestimmst den Preis und wie deine Gäste buchen."
-#~ msgstr "Do you prefer to answer questions in person via WhatsApp? Or are you already using a ticketing site? Add your contact details or a link. You set the price and decide how your guests book."
-
-#, ai
-#~ msgid "Nach dem ersten Abend in Kontakt bleiben"
-#~ msgstr "Stay in touch after the first evening"
-
-#, ai
-#~ msgid "Teile dein kostenloses Profil mit der Gruppe. Wer nach deinem Workshop wiederkommen möchte, findet dort deine nächsten Termine, deine 1:1-Angebote und den Weg zu deiner Website."
-#~ msgstr "Share your free profile with the group. Anyone who wants to come back after your workshop can find your upcoming dates, your 1:1 offerings, and a link to your website there."
-
-#, ai
-#~ msgid "Was dir ein Eintrag abnimmt"
-#~ msgstr "What a listing takes off your plate"
-
-#, ai
-#~ msgid "Wozu möchtest du einladen?"
-#~ msgstr "What would you like to invite people to?"
-
-#, ai
-#~ msgid "Mein Event eintragen <0/>"
-#~ msgstr "List my event <0/>"
-
-#, ai
-#~ msgid "Wer sucht gerade nach einem Event wie deinem?"
-#~ msgstr "Who’s looking for an event like yours right now?"
-
-#, ai
-#~ msgid "Manchmal steht der Abend fest, manchmal nur der Wunsch zu tanzen. Auf Blissbase können Menschen nach Ort, Termin und Thema stöbern. So entdecken sie deinen Tanzabend oder Workshop genau dort, wo sie gerade sind."
-#~ msgstr "Sometimes the evening is already planned; sometimes there’s just a desire to dance. On Blissbase, people can browse by location, date, and topic. That way, they can discover your dance evening or workshop right where they are."
-
-#, ai
-#~ msgid "Gründer von Blissbase"
-#~ msgstr "Blissbase founder"
-
-#, ai
-#~ msgid "Ich wünsche mir, dass du einen Kreis, einen Workshop oder einen Tanzabend finden kannst, der zu dir passt. Gleich um die Ecke oder auf Reisen. Mit deiner Einladung wird ein Stück mehr von dem sichtbar, was Menschen vor Ort zusammenbringt."
-#~ msgstr "I hope you can find a circle, workshop, or dance evening that’s right for you. Just around the corner or while traveling. With your invitation, a little more of what brings people together locally becomes visible."
-
-#, ai
-#~ msgid "Trag deinen Workshop, Tanzabend oder dein Retreat kostenlos auf Blissbase ein und erreiche Menschen, die genau nach solchen Events suchen."
-#~ msgstr "List your workshop, dance evening, or retreat on Blissbase for free and reach people who are looking for exactly these kinds of events."
 
 #: src/routes/hosts/+page.svelte
 #, ai
@@ -4779,53 +4409,25 @@ msgstr "For hosts · List events for free | Blissbase"
 msgid "Bring dein Event dorthin, wo deine Leute schon suchen"
 msgstr "Bring your event to where your people are already looking"
 
-#, ai
-#~ msgid "Auf Blissbase laufen tausende Events zusammen – genau deshalb stöbern hier Menschen nach Ort, Datum und Thema, wenn sie Lust auf Workshops, Tanzabende, Retreats oder echte Begegnungen haben. Trag deins kostenlos ein und erreiche die Crowd, die zu dir passt."
-#~ msgstr "Thousands of events come together on Blissbase—which is exactly why people browse here by location, date, and topic when they’re in the mood for workshops, dance evenings, retreats, or genuine connections. List yours for free and reach the crowd that’s right for you."
-
-#, ai
-#~ msgid "Gute Events verschwinden viel zu oft in irgendwelchen WhatsApp-Gruppen oder Instagram-Stories. Ich baue Blissbase, damit deine Arbeit nicht untergeht – und genau die Menschen zu dir finden, die wirklich Lust darauf haben. Schön, wenn du dabei bist."
-#~ msgstr "Great events disappear far too often into random WhatsApp groups or Instagram stories. I’m building Blissbase so your work doesn’t get lost—and so the people who are genuinely interested can find you. I’m glad to have you on board."
-
 #: src/routes/hosts/+page.svelte
 #, ai
 msgid "Events insgesamt – auf Blissbase ist wirklich was los"
 msgstr "Events in total – there’s always something happening on Blissbase"
-
-#, ai
-#~ msgid "anstehende Events – genau hier stöbern Leute nach ihrem nächsten Termin"
-#~ msgstr "upcoming events – this is where people browse for their next date"
-
-#, ai
-#~ msgid "Deutschland, Österreich, Schweiz, Indonesien, Thailand und Vietnam (Stand November 2026). <0>Aktuelle Zahlen pro Land</0>"
-#~ msgstr "Germany, Austria, Switzerland, Indonesia, Thailand, and Vietnam (as of November 2026). <0>Current figures by country</0>"
 
 #: src/routes/hosts/+page.svelte
 #, ai
 msgid "In Minuten online – dein Flyer reicht"
 msgstr "Online in minutes – your flyer is all you need"
 
-#, ai
-#~ msgid "Lad einfach deinen Flyer hoch oder kopier deinen Text rein. Blissbase füllt die Felder automatisch für dich aus – kurz drüberschauen, veröffentlichen, fertig."
-#~ msgstr "Simply upload your flyer or paste in your text. Blissbase fills in the fields for you automatically—give it a quick check, publish, and you’re done."
-
 #: src/routes/hosts/+page.svelte
 #, ai
 msgid "Anmeldung & Preise bleiben ganz bei dir"
 msgstr "You set the registration process and prices"
 
-#, ai
-#~ msgid "Ob persönlich per WhatsApp, Telegram, E-Mail oder über deine eigene Ticketseite: Hinterleg einfach deinen Kontakt oder Link. Keine Gebühren, kein Umweg – deine Gäste landen direkt bei dir."
-#~ msgstr "Whether it’s in person via WhatsApp, Telegram, email, or through your own ticketing page: just add your contact details or link. No fees, no detours—your guests come straight to you."
-
 #: src/routes/hosts/+page.svelte
 #, ai
 msgid "Ein Profil für alles, was du anbietest"
 msgstr "One profile for everything you offer"
-
-#, ai
-#~ msgid "Aus einem guten Abend werden oft Stammgäste. Auf deiner kostenlosen Profilseite finden Menschen deine nächsten Termine, deine 1:1-Angebote und alle Links zu deiner Website oder Socials – an einem Ort."
-#~ msgstr "A great evening often turns guests into regulars. On your free profile page, people can find your upcoming events, your 1:1 offerings, and all your links to your website or social media—in one place."
 
 #: src/routes/hosts/+page.svelte
 #, ai
@@ -4891,22 +4493,6 @@ msgstr "Example"
 #, ai
 msgid "Ecstatic Dance & Kakao"
 msgstr "Ecstatic Dance & Cacao"
-
-#, ai
-#~ msgid "mit Lena & Studio Raumklang"
-#~ msgstr "with Lena & Studio Raumklang"
-
-#, ai
-#~ msgid "Fr, 14. Nov · 19:30 – 22:30"
-#~ msgstr "Fri, Nov 14 · 7:30–10:30 pm"
-
-#, ai
-#~ msgid "Berlin-Kreuzberg · Vor Ort"
-#~ msgstr "Berlin-Kreuzberg · In person"
-
-#, ai
-#~ msgid "<0/> Anmeldung direkt über deinen Link"
-#~ msgstr "<0/> Sign up directly via your link"
 
 #: src/routes/hosts/+page.svelte
 #, ai
@@ -5093,22 +4679,6 @@ msgstr "Browse first"
 msgid "Europe/Berlin"
 msgstr "Europe/Berlin"
 
-#, ai
-#~ msgid "Studio Raumklang"
-#~ msgstr "Studio Raumklang"
-
-#, ai
-#~ msgid "Oranienstraße 42"
-#~ msgstr "Oranienstraße 42"
-
-#, ai
-#~ msgid "Berlin-Kreuzberg"
-#~ msgstr "Berlin-Kreuzberg"
-
-#, ai
-#~ msgid "Lena & Studio Raumklang"
-#~ msgstr "Lena & Studio Raumklang"
-
 #: src/routes/hosts/+page.svelte
 #, ai
 msgid "Bamboo Shala"
@@ -5128,3 +4698,44 @@ msgstr "Lena & Bamboo Shala"
 #, ai
 msgid "Reichweite von Blissbase"
 msgstr "Blissbase’s reach"
+
+#: src/routes/+page.svelte
+#, ai
+msgid "Auch im größeren Radius gibt es aktuell nur wenige Treffer."
+msgstr "There are currently only a few results, even within a larger radius."
+
+#. 0: eventsStore.pagination.extendedFromDistance; 1: eventsStore .pagination.distance
+#: src/routes/+page.svelte
+#, ai
+msgid "Keine Events im Radius von {0} km gefunden. Der Radius wurde daher auf {1} km erweitert."
+msgstr "No events found within a radius of {0} km. The radius has therefore been expanded to {1} km."
+
+#: src/routes/changelog/+page.svelte
+#, ai
+msgid "Was ist neu"
+msgstr "What's new"
+
+#: src/routes/changelog/+page.svelte
+#, ai
+msgid "Kurze Einblicke in das, was sich bei Blissbase zuletzt geändert hat."
+msgstr "A quick look at what has recently changed at Blissbase."
+
+#: src/routes/changelog/+page.svelte
+#, ai
+msgid "<0/> Zur FAQ"
+msgstr "<0/> To the FAQ"
+
+#: src/routes/faq/+page.svelte
+#, ai
+msgid "Zum Changelog"
+msgstr "To the changelog"
+
+#: src/routes/faq/+page.svelte
+#, ai
+msgid "Wenn dich interessiert, was sich kürzlich geändert hat oder woran wir arbeiten, schau im Changelog vorbei."
+msgstr "If you’re interested in what’s changed recently or what we’re working on, check out the changelog."
+
+#: src/routes/faq/+page.svelte
+#, ai
+msgid "Was hat sich bei Blissbase zuletzt geändert?"
+msgstr "What’s changed at Blissbase recently?"

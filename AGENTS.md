@@ -47,6 +47,7 @@ Make sure the whole test suite runs succesfull after doing non trivial changes.
 ## i18n
 Wuchale is used for i18n.
 Use german Umlaute (ä,ö,ü etc) instead of ae, ue, oe etc in all german texts.
+After finishing coding work always run `bun run wuchale:clean`, also run it everytime before changing a PO file.
 
 ## Changelog
 Every new user-facing feature MUST include a short plain-language entry in `src/lib/changelog.ts` in the same PR (what users can do or notice, no jargon).

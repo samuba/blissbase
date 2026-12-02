@@ -35,7 +35,7 @@
 		"analyze:vercel-functions": "node scripts/analyze-vercel-functions.mjs",
 		"deploy:cf": "npx wrangler deploy --cwd blissbase-telegram-entry",
 		"deploy:whatsapp2sqlite": "bash whatsapp2sqlite/deployWhatsapp2Sqlite.sh",
-		"wuchale:clean": "wuchale --clean",
+		"wuchale:clean": "bash scripts/with-kp-password.sh wuchale --clean",
 		"formal:outbox": "bash .agents/skills/verify-event-delete-outbox/run-tlc.sh check",
 		"formal:outbox:broken": "bash .agents/skills/verify-event-delete-outbox/run-tlc.sh broken",
 		"env:sync-keepass": "bun run scripts/sync-env-to-keepass.ts",
