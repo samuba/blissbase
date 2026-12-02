@@ -216,8 +216,18 @@ test.describe("Event creation", () => {
 		await dialog.getByTestId(`add-social-link-submit`).click();
 		await expect(dialog).toBeHidden();
 
-		// The second link defaults to Instagram
-		await addSocialLink(page, `@yoga.anna`);
+		// The second link defaults to Instagram. A reel URL is not a username.
+		await page.getByTestId(`add-social-link`).click();
+		const instagramDialog = page.getByTestId(`add-social-link-dialog`);
+		await instagramDialog.getByTestId(`add-social-link-value`).fill(`https://www.instagram.com/reel/Cabc123/`);
+		await instagramDialog.getByTestId(`add-social-link-submit`).click();
+		await expect(instagramDialog.getByTestId(`add-social-link-error`)).toHaveText(
+			`Instagram username is invalid. Enter only the name after instagram.com/, e.g. yogaanna`,
+		);
+		await instagramDialog.getByTestId(`add-social-link-value`).fill(`@yoga.anna`);
+		await instagramDialog.getByTestId(`add-social-link-submit`).click();
+		await expect(instagramDialog).toBeHidden();
+		await expect(page.getByTestId(`social-link-value`).last()).toHaveValue(`yoga.anna`);
 		await clickWizardPrimary(page);
 
 		await expect(page).not.toHaveURL(/\/events\/new/, { timeout: 15000 });

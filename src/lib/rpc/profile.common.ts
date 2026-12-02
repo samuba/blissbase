@@ -137,7 +137,6 @@ export const publicProfileFields = {
 					value.length === 0 ||
 					value.length > 30 ||
 					!/^[A-Za-z0-9._]+$/.test(value) ||
-					/[\s@&+]/.test(value) || // forbidden chars
 					/\.\./.test(value) || // consecutive dots
 					value[0] === "." || // can't start with .
 					value.endsWith(`.`) // can't end with .
@@ -151,8 +150,8 @@ export const publicProfileFields = {
 		v.checkItems((link) => {
 			if (link.type === `facebook`) {
 				const value = link.value.trim();
-				// Facebook usernames: at least 5 chars, alphanum and periods only. `profile.php` links have no username.
-				if (value.length < 5 || !/^[A-Za-z0-9.]+$/i.test(value) || value === `profile.php`) {
+				// Facebook usernames: at least 5 chars, alphanum and periods only. `profile.php` has no username.
+				if (value.length < 5 || !/^[A-Za-z0-9.]+$/i.test(value) || value.toLowerCase() === `profile.php`) {
 					return false;
 				}
 				return true;
@@ -190,19 +189,61 @@ export const publicProfileFields = {
 
 export const publicProfileFormSchema = v.object(publicProfileFields);
 
+const AT_PATH_HOSTS = new Set([`youtube.com`, `tiktok.com`]);
+
+// First path segment of a profile URL that is a site route, not a username.
+const RESERVED_PROFILE_PATHS = new Set([
+	`p`,
+	`reel`,
+	`reels`,
+	`stories`,
+	`share`,
+	`people`,
+	`groups`,
+	`pages`,
+	`watch`,
+	`shorts`,
+	`playlist`,
+	`channel`,
+	`user`,
+	`permalink.php`,
+	`profile.php`,
+	`joinchat`,
+	`t`,
+]);
+
 /**
  * Turns `@handle` input and pasted profile URLs into the bare username.
+ * Post, reel, watch, and share links stay unchanged so the username check rejects them.
  *
  * @example
  * normalizeUsername(`https://www.instagram.com/yoga.anna/?hl=de`, `instagram.com`); // `yoga.anna`
- * normalizeUsername(`tiktok.com/@yoga.anna`, `tiktok.com`); // `yoga.anna`
+ * normalizeUsername(`https://youtube.com/@yogaanna/videos`, `youtube.com`); // `yogaanna`
+ * normalizeUsername(`https://www.instagram.com/reel/Cabc123/`, `instagram.com`); // `https://www.instagram.com/reel/Cabc123/`
  */
 function normalizeUsername(value: string, host: string) {
-	const urlPrefix = new RegExp(`^(https?://)?(www\\.|m\\.)?${host.replace(`.`, `\\.`)}/`, `i`);
-	return value
+	const urlPrefix = new RegExp(`^(https?://)?(www\\.|m\\.)?${host.replaceAll(`.`, `\\.`)}/`, `i`);
+	if (!urlPrefix.test(value)) return value.replace(/^@/, ``);
+
+	const path = value
 		.replace(urlPrefix, ``)
-		.replace(/^@/, ``)
-		.replace(/[/?#].*$/, ``);
+		.replace(/[?#].*$/, ``)
+		.replace(/\/+$/, ``);
+	const segments = path.split(`/`).filter((segment) => segment.length > 0);
+	const first = segments[0];
+	if (!first) return value;
+
+	// YouTube and TikTok profile URLs are /@handle. /watch and /t/ are not.
+	if (AT_PATH_HOSTS.has(host)) {
+		if (!first.startsWith(`@`)) return value;
+		const handle = first.slice(1);
+		if (!handle) return value;
+		return handle;
+	}
+
+	const handle = first.replace(/^@/, ``);
+	if (!handle || RESERVED_PROFILE_PATHS.has(handle.toLowerCase())) return value;
+	return handle;
 }
 
 const USERNAME_HOSTS: Partial<Record<ProfileSocialType, string>> = {
