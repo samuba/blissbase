@@ -1,4 +1,4 @@
-import type { UiEvent } from "#lib/server/events.ts";
+import type { UiEvent, WiderRadiusFallback } from "#lib/server/events.ts";
 import { fetchEventsWithCookiePersistence } from "#lib/rpc/events.remote.ts";
 import type { DateRangePickerOnChange } from "#lib/components/DateRangePicker.svelte";
 import type { LocationChangeEvent } from "#lib/components/LocationDistanceInput.svelte";
@@ -44,6 +44,7 @@ function initialPagination() {
 export class EventsStore {
 	events = $state<UiEvent[]>([]);
 	pagination = $state<PaginationState>(initialPagination());
+	widerRadiusFallback = $state<WiderRadiusFallback | null>(null);
 	loadingState = $state<LoadingState>("not-loading");
 	loadMoreFailed = $state(false);
 	showTextSearch = $state(false);
@@ -91,19 +92,21 @@ export class EventsStore {
 		distance: this.pagination.distance,
 	});
 
-	constructor(initialData?: { events: UiEvent[]; pagination: PaginationState }) {
+	constructor(initialData?: { events: UiEvent[]; pagination: PaginationState; widerRadiusFallback?: WiderRadiusFallback | null }) {
 		if (initialData) {
 			this.events = initialData.events;
 			this.pagination = initialData.pagination;
+			this.widerRadiusFallback = initialData.widerRadiusFallback ?? null;
 		}
 		// Bind the loadMoreEvents method to maintain this context when it is used as a callback
 		this.loadMoreEvents = this.loadMoreEvents.bind(this);
 	}
 
 	// Initialize with server data
-	initialize(args: { events: UiEvent[]; pagination: PaginationState }) {
+	initialize(args: { events: UiEvent[]; pagination: PaginationState; widerRadiusFallback?: WiderRadiusFallback | null }) {
 		this.events = args.events ?? [];
 		this.pagination = args.pagination;
+		this.widerRadiusFallback = args.widerRadiusFallback ?? null;
 	}
 
 	// Core loading function
@@ -154,6 +157,7 @@ export class EventsStore {
 				this.events.push(...newEvents);
 			} else {
 				this.events = data.events ?? [];
+				this.widerRadiusFallback = data.widerRadiusFallback ?? null;
 			}
 
 			applyPagination(data.pagination);
@@ -298,6 +302,7 @@ export class EventsStore {
 	/** Clears cached events so the next home visit re-initializes from server data. */
 	clearCachedEvents() {
 		this.events = [];
+		this.widerRadiusFallback = null;
 	}
 
 	// Refresh current page

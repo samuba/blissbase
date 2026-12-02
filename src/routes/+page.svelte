@@ -60,6 +60,7 @@
 				startDate: d.pagination?.startDate ?? null,
 				endDate: d.pagination?.endDate ?? null,
 			},
+			widerRadiusFallback: d.widerRadiusFallback ?? null,
 		});
 	}
 

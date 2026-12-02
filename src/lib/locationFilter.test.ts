@@ -7,6 +7,7 @@ import {
 	isValidDistance,
 	isValidLatitude,
 	isValidLongitude,
+	largerDistanceValues,
 	sanitizeLocationParams,
 } from "#lib/locationFilter.ts";
 
@@ -53,6 +54,20 @@ describe(`isValidDistance`, () => {
 	it(`rejects unknown distances`, () => {
 		expect(isValidDistance(`25`)).toBe(false);
 		expect(isValidDistance(`abc`)).toBe(false);
+	});
+});
+
+describe(`largerDistanceValues`, () => {
+	it(`returns larger steps after the current distance`, () => {
+		expect(largerDistanceValues(`50`)).toEqual([`100`, `150`, `300`, `500`, `9000`]);
+		expect(largerDistanceValues(`5`)).toEqual([`10`, `15`, `30`, `50`, `100`, `150`, `300`, `500`, `9000`]);
+	});
+
+	it(`returns an empty list at the largest step or without a distance`, () => {
+		expect(largerDistanceValues(`9000`)).toEqual([]);
+		expect(largerDistanceValues(null)).toEqual([]);
+		expect(largerDistanceValues(``)).toEqual([]);
+		expect(largerDistanceValues(`25`)).toEqual([]);
 	});
 });
 

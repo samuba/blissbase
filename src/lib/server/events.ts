@@ -3,7 +3,7 @@ import { asc, count, gte, or, and, lt, isNotNull, lte, gt, sql, desc, eq, inArra
 import { today as getToday, parseDate, CalendarDate } from "@internationalized/date";
 import { reverseGeocodeCityCached } from "#lib/server/google.ts";
 import { resolveFilterCoordinates } from "#lib/server/locationDistance.ts";
-import { sanitizeLocationParams } from "#lib/locationFilter.ts";
+import { largerDistanceValues, sanitizeLocationParams } from "#lib/locationFilter.ts";
 import type { InsertEvent } from "#lib/types.ts";
 import { escapeRegex, type Modify } from "#lib/common.ts";
 import { resolveEventSourceFilter } from "#lib/commonWithScripts.ts";
@@ -313,6 +313,50 @@ export async function fetchEvents(params: LoadEventsParams) {
 	};
 }
 
+/** Prefer a wider radius with more than this many events when the selected radius is empty. */
+export const WIDER_RADIUS_EVENT_THRESHOLD = 10;
+
+/**
+ * When the selected radius returns 0 events, walk larger `ALLOWED_DISTANCE_VALUES`
+ * until one yields more than {@link WIDER_RADIUS_EVENT_THRESHOLD} events.
+ * If none do, keep the largest wider radius that still has any events.
+ */
+export async function fetchEventsWithRadiusFallback(params: LoadEventsParams) {
+	const primary = await fetchEvents(params);
+	const selectedDistance = primary.pagination.distance;
+	const page = primary.pagination.page ?? 1;
+
+	if (page > 1 || (primary.pagination.totalEvents ?? 0) > 0 || !selectedDistance) {
+		return { ...primary, widerRadiusFallback: null };
+	}
+
+	let fewFallback: WiderRadiusFallbackRaw | null = null;
+
+	for (const nextDistance of largerDistanceValues(selectedDistance)) {
+		const candidate = await fetchEvents({ ...params, distance: nextDistance, page: 1 });
+		const totalEvents = candidate.pagination.totalEvents ?? 0;
+		if (totalEvents > WIDER_RADIUS_EVENT_THRESHOLD) {
+			return {
+				...primary,
+				widerRadiusFallback: {
+					distance: nextDistance,
+					events: candidate.events,
+					totalEvents,
+				} satisfies WiderRadiusFallbackRaw,
+			};
+		}
+		if (totalEvents > 0) {
+			fewFallback = {
+				distance: nextDistance,
+				events: candidate.events,
+				totalEvents,
+			};
+		}
+	}
+
+	return { ...primary, widerRadiusFallback: fewFallback };
+}
+
 function wholeWordPostgresPattern(word: string) {
 	const escaped = escapeRegex(word);
 	return `\\m${escaped}|${escaped}\\M`;
@@ -370,10 +414,17 @@ export function prepareEventsForUi(events: FetchEvent[]) {
 	);
 }
 
-export function prepareEventsResultForUi(result: FetchEventsResult) {
+export function prepareEventsResultForUi(result: FetchEventsResult & { widerRadiusFallback?: WiderRadiusFallbackRaw | null }) {
 	return {
 		...result,
 		events: prepareEventsForUi(result.events),
+		widerRadiusFallback: result.widerRadiusFallback
+			? {
+					distance: result.widerRadiusFallback.distance,
+					totalEvents: result.widerRadiusFallback.totalEvents,
+					events: prepareEventsForUi(result.widerRadiusFallback.events),
+				}
+			: null,
 	};
 }
 
@@ -409,3 +460,15 @@ export const loadEventsParamsSchema = v.partial(
 export type LoadEventsParams = v.InferInput<typeof loadEventsParamsSchema>;
 
 export type UiEvent = ReturnType<typeof prepareEventsForUi>[number];
+
+type WiderRadiusFallbackRaw = {
+	distance: string;
+	events: FetchEvent[];
+	totalEvents: number;
+};
+
+export type WiderRadiusFallback = {
+	distance: string;
+	events: UiEvent[];
+	totalEvents: number;
+};

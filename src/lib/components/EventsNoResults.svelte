@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EventCard from "#lib/components/EventCard.svelte";
 	import { eventsStore } from "#lib/eventsStore.svelte.ts";
 	import { eventCategories } from "#lib/eventCategories.ts";
 	import { ALLOWED_DISTANCE_VALUES } from "#lib/locationFilter.ts";
@@ -30,6 +31,9 @@
 		Boolean(eventsStore.hasSearchFilter || selectedCategories.length || eventsStore.hasDateFilter || eventsStore.hasAttendanceModeFilter),
 	);
 
+	const widerRadiusFallback = $derived(eventsStore.widerRadiusFallback);
+	const showWiderRadiusResults = $derived(!foundSomeResultsBefore && Boolean(widerRadiusFallback?.events?.length));
+
 	function removeCategory(slug: string) {
 		eventsStore.handleCategoryChange((eventsStore.pagination.categorySlugs ?? []).filter((selected) => selected !== slug));
 	}
@@ -51,6 +55,8 @@
 	<p class="text-base-content/60 text-center">
 		{#if foundSomeResultsBefore}
 			Keine weiteren Events gefunden
+		{:else if eventsStore.hasLocationFilter}
+			Keine Events in diesem Radius gefunden
 		{:else}
 			Keine Events gefunden
 		{/if}
@@ -131,3 +137,26 @@
 		</div>
 	{/if}
 </div>
+
+{#if showWiderRadiusResults && widerRadiusFallback}
+	<section class="flex w-full flex-col gap-3 pb-4" data-testid="events-wider-radius-results">
+		<div class="flex flex-col items-center gap-1">
+			<h2 class="text-base-content/60 text-center" data-testid="events-wider-radius-label">
+				Nachfolgend Events im Radius von {widerRadiusFallback.distance} km
+			</h2>
+			{#if widerRadiusFallback.totalEvents <= 10}
+				<p class="text-base-content/60 text-center text-sm" data-testid="events-wider-radius-few">
+					Nur wenige Treffer in einem größeren Radius.
+				</p>
+			{/if}
+		</div>
+
+		<div class="grid gap-4 min-[920px]:grid-cols-2">
+			{#each widerRadiusFallback.events as event (event.id)}
+				<div class="h-full min-w-0">
+					<EventCard {event} />
+				</div>
+			{/each}
+		</div>
+	</section>
+{/if}
