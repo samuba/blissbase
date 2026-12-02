@@ -14,7 +14,7 @@
 			<div class="mt-6 space-y-6">
 				{#each changelogEntries as entry (entry.date)}
 					<section>
-						<h2 class="text-lg font-semibold">
+						<h2 class="text-sm font-semibold">
 							{formatChangelogDate({ date: entry.date, locale: localeStore.longLocale })}
 						</h2>
 						<ul class="text-base-content/80 mt-3 list-disc space-y-1.5 pl-5">
