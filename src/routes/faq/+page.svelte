@@ -251,8 +251,7 @@
 			<h2 class="text-lg font-semibold">Was hat sich bei Blissbase zuletzt geändert?</h2>
 			<div class="text-base-content/80 mt-2 space-y-3">
 				<p>
-					Wenn dich interessiert, was sich kürzlich geändert hat oder woran wir arbeiten: im Changelog findest du kurze Einblicke in
-					Alltagssprache.
+					Wenn dich interessiert, was sich kürzlich geändert hat oder woran wir arbeiten, schau im Changelog vorbei.
 				</p>
 				<p>
 					<a href={routes.changelog()} class="link font-semibold" data-testid="faq-changelog-link">Zum Changelog</a>
