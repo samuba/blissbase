@@ -3,6 +3,7 @@ export const changelogEntries = [
 	{
 		date: `2026-12-02`,
 		items: [
+			/* @wc-include */ `Wenn in deinem Radius keine Events sind, erweitert Blissbase die Suche automatisch.`,
 			/* @wc-include */ `Social-Links akzeptieren jetzt auch @handles und Profil-URLs.`,
 		],
 	},
