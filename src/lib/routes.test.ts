@@ -50,6 +50,12 @@ describe(`legal routes`, () => {
 	});
 });
 
+describe(`changelog route`, () => {
+	it(`builds the changelog path`, () => {
+		expect(routes.changelog()).toBe(`/changelog`);
+	});
+});
+
 describe(`admin telegram split routes`, () => {
 	it(`returns absolute pathnames without $app/paths resolve`, () => {
 		expect(routes.adminTelegramDialogs()).toBe(`/admin/telegram/dialogs`);
