@@ -2,8 +2,14 @@ import posthog from "posthog-js";
 import type { CaptureResult } from "posthog-js";
 import { browser, dev } from "$app/env";
 
-/** Browser/extension injections that look like app errors (Firefox iOS, Chrome iOS, wallets). */
-const BROWSER_NOISE_SUBSTRINGS = [`__firefox__`, `__gCrWeb`, `window.ethereum`] as const;
+/** Browser/extension injections and known-benign browser warnings that look like app errors. */
+const BROWSER_NOISE_SUBSTRINGS = [
+	`__firefox__`,
+	`__gCrWeb`,
+	`window.ethereum`,
+	// Chrome/Safari/Edge fire this when a ResizeObserver callback mutates layout; not a user-facing bug.
+	`ResizeObserver loop`,
+] as const;
 
 export function isBrowserNoiseExceptionMessage(message: string | undefined) {
 	if (!message) return false;
