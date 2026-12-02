@@ -25,7 +25,7 @@ test.describe(`events no-results filter controls`, () => {
 		await waitForClientHydration(page);
 
 		const empty = page.getByTestId(`events-no-results`);
-		await expect(empty).toContainText(`Keine Events gefunden`);
+		await expect(empty).toContainText(`Keine Events in diesem Radius gefunden`);
 		await expect(page.getByTestId(`events-no-results-location`)).toContainText(`Berlin`);
 		await expect(page.getByTestId(`events-no-results-chip-location`)).toHaveCount(0);
 		await expect(page.getByTestId(`events-no-results-radius`)).toContainText(`Möchtest du den Radius erweitern?`);

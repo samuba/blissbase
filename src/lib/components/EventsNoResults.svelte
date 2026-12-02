@@ -140,8 +140,8 @@
 
 {#if showWiderRadiusResults && widerRadiusFallback}
 	<section class="flex w-full flex-col gap-3 pb-4" data-testid="events-wider-radius-results">
-		<div class="flex flex-col items-center gap-1">
-			<h2 class="text-base-content/60 text-center" data-testid="events-wider-radius-label">
+		<div class="flex flex-col items-center gap-1 pt-2">
+			<h2 class="text-base-content text-center text-base font-medium" data-testid="events-wider-radius-label">
 				Nachfolgend Events im Radius von {widerRadiusFallback.distance} km
 			</h2>
 			{#if widerRadiusFallback.totalEvents <= 10}

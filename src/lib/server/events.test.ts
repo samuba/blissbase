@@ -1,5 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { upsertEvents, prepareEventsForUi, fetchEvents, prepareEventsResultForUi, attendanceModesForFilter } from "./events";
+import {
+	upsertEvents,
+	prepareEventsForUi,
+	fetchEvents,
+	fetchEventsWithRadiusFallback,
+	prepareEventsResultForUi,
+	attendanceModesForFilter,
+} from "./events";
 import { generateSlug } from "#lib/common.ts";
 import { db, s } from "./db";
 import { eq } from "drizzle-orm";
@@ -1315,6 +1322,100 @@ describe("Events Module - Happy Flow Tests", () => {
 
 				expect(result.events).toHaveLength(1);
 				expect(result.events[0].name).toBe("Event with Coords");
+			});
+		});
+
+		describe("Wider radius fallback", () => {
+			it("returns events from the next larger radius with more than 10 matches", async () => {
+				const berlinLat = 52.52;
+				const berlinLng = 13.405;
+				const midrangeLat = 53.24;
+				const futureDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+				const events = Array.from({ length: 11 }, (_, index) =>
+					createTestEvent({
+						name: `Midrange Event ${index + 1}`,
+						latitude: midrangeLat,
+						longitude: berlinLng,
+						slug: `midrange-event-${index + 1}`,
+						sourceUrl: `https://example.com/midrange-event-${index + 1}`,
+						startAt: new Date(futureDate.getTime() + index * 60_000),
+					}),
+				);
+
+				await upsertEvents(events);
+
+				const result = prepareEventsResultForUi(
+					await fetchEventsWithRadiusFallback({
+						lat: berlinLat,
+						lng: berlinLng,
+						distance: `50`,
+						limit: 8,
+					}),
+				);
+
+				expect(result.events).toHaveLength(0);
+				expect(result.widerRadiusFallback?.distance).toBe(`100`);
+				expect(result.widerRadiusFallback?.totalEvents).toBe(11);
+				expect(result.widerRadiusFallback?.events.length).toBeGreaterThan(0);
+				expect(result.pagination.distance).toBe(`50`);
+			});
+
+			it("keeps a few wider-radius events when no step exceeds the threshold", async () => {
+				const berlinLat = 52.52;
+				const berlinLng = 13.405;
+				const midrangeLat = 53.24;
+				const futureDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+				await upsertEvents([
+					createTestEvent({
+						name: `Few Midrange Event`,
+						latitude: midrangeLat,
+						longitude: berlinLng,
+						slug: `few-midrange-event`,
+						sourceUrl: `https://example.com/few-midrange-event`,
+						startAt: futureDate,
+					}),
+				]);
+
+				const result = prepareEventsResultForUi(
+					await fetchEventsWithRadiusFallback({
+						lat: berlinLat,
+						lng: berlinLng,
+						distance: `50`,
+					}),
+				);
+
+				expect(result.events).toHaveLength(0);
+				expect(result.widerRadiusFallback?.distance).toBe(`100`);
+				expect(result.widerRadiusFallback?.totalEvents).toBe(1);
+				expect(result.widerRadiusFallback?.events[0]?.name).toBe(`Few Midrange Event`);
+			});
+
+			it("skips fallback when the selected radius already has events", async () => {
+				const futureDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+				await upsertEvents([
+					createTestEvent({
+						name: `Nearby Event`,
+						latitude: 52.52,
+						longitude: 13.405,
+						slug: `nearby-fallback-skip`,
+						sourceUrl: `https://example.com/nearby-fallback-skip`,
+						startAt: futureDate,
+					}),
+				]);
+
+				const result = prepareEventsResultForUi(
+					await fetchEventsWithRadiusFallback({
+						lat: 52.52,
+						lng: 13.405,
+						distance: `50`,
+					}),
+				);
+
+				expect(result.events).toHaveLength(1);
+				expect(result.widerRadiusFallback).toBeNull();
 			});
 		});
 

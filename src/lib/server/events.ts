@@ -319,7 +319,7 @@ export const WIDER_RADIUS_EVENT_THRESHOLD = 10;
 /**
  * When the selected radius returns 0 events, walk larger `ALLOWED_DISTANCE_VALUES`
  * until one yields more than {@link WIDER_RADIUS_EVENT_THRESHOLD} events.
- * If none do, keep the largest wider radius that still has any events.
+ * If none do, keep the first wider radius that still has any events.
  */
 export async function fetchEventsWithRadiusFallback(params: LoadEventsParams) {
 	const primary = await fetchEvents(params);
@@ -345,7 +345,7 @@ export async function fetchEventsWithRadiusFallback(params: LoadEventsParams) {
 				} satisfies WiderRadiusFallbackRaw,
 			};
 		}
-		if (totalEvents > 0) {
+		if (totalEvents > 0 && !fewFallback) {
 			fewFallback = {
 				distance: nextDistance,
 				events: candidate.events,
