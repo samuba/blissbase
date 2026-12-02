@@ -3,7 +3,7 @@ import { asc, count, gte, or, and, lt, isNotNull, lte, gt, sql, desc, eq, inArra
 import { today as getToday, parseDate, CalendarDate } from "@internationalized/date";
 import { reverseGeocodeCityCached } from "#lib/server/google.ts";
 import { resolveFilterCoordinates } from "#lib/server/locationDistance.ts";
-import { sanitizeLocationParams } from "#lib/locationFilter.ts";
+import { isValidDistance, largerDistanceValues, sanitizeLocationParams, WIDER_RADIUS_EVENT_THRESHOLD } from "#lib/locationFilter.ts";
 import type { InsertEvent } from "#lib/types.ts";
 import { escapeRegex, type Modify } from "#lib/common.ts";
 import { resolveEventSourceFilter } from "#lib/commonWithScripts.ts";
@@ -313,6 +313,101 @@ export async function fetchEvents(params: LoadEventsParams) {
 	};
 }
 
+/**
+ * When page 1 returns 0 events for the selected radius, walk larger `ALLOWED_DISTANCE_VALUES`
+ * until one yields at least {@link WIDER_RADIUS_EVENT_THRESHOLD} events (or fall back to the
+ * first larger radius with any events). On `page > 1`, paginate against `params.extendedDistance`
+ * while keeping `pagination.distance` as the user's selected radius.
+ */
+export async function fetchEventsWithRadiusFallback(params: LoadEventsParams) {
+	const page = Math.max(params.page ?? 1, 1);
+	const requestedExtendedDistance =
+		page > 1 && params.extendedDistance && isValidDistance(params.extendedDistance) ? params.extendedDistance : null;
+
+	if (requestedExtendedDistance) {
+		const selectedDistance = isValidDistance(params.distance) ? (params.distance ?? null) : null;
+		const extended = await fetchEvents({ ...params, distance: requestedExtendedDistance });
+		return {
+			...extended,
+			pagination: {
+				...extended.pagination,
+				distance: selectedDistance,
+				extendedDistance: requestedExtendedDistance as string | null,
+			},
+		};
+	}
+
+	const primary = await fetchEvents(params);
+	const selectedDistance = primary.pagination.distance;
+
+	if (
+		page > 1 ||
+		(primary.pagination.totalEvents ?? 0) > 0 ||
+		!selectedDistance ||
+		primary.pagination.lat == null ||
+		primary.pagination.lng == null ||
+		primary.pagination.attendanceMode === `online`
+	) {
+		return {
+			...primary,
+			pagination: {
+				...primary.pagination,
+				extendedDistance: null as string | null,
+			},
+		};
+	}
+
+	let fewFallback: { distance: string; result: TempFetchEventsResult } | null = null;
+
+	for (const nextDistance of largerDistanceValues(selectedDistance)) {
+		const candidate = await fetchEvents({
+			...params,
+			lat: primary.pagination.lat,
+			lng: primary.pagination.lng,
+			distance: nextDistance,
+			page: 1,
+			relevanceAt: primary.pagination.relevanceAt,
+		});
+		const totalEvents = candidate.pagination.totalEvents ?? 0;
+
+		if (totalEvents >= WIDER_RADIUS_EVENT_THRESHOLD) {
+			return {
+				...candidate,
+				pagination: {
+					...candidate.pagination,
+					plzCity: primary.pagination.plzCity,
+					distance: selectedDistance,
+					extendedDistance: nextDistance as string | null,
+				},
+			};
+		}
+
+		if (totalEvents > 0 && !fewFallback) {
+			fewFallback = { distance: nextDistance, result: candidate };
+		}
+	}
+
+	if (fewFallback) {
+		return {
+			...fewFallback.result,
+			pagination: {
+				...fewFallback.result.pagination,
+				plzCity: primary.pagination.plzCity,
+				distance: selectedDistance,
+				extendedDistance: fewFallback.distance as string | null,
+			},
+		};
+	}
+
+	return {
+		...primary,
+		pagination: {
+			...primary.pagination,
+			extendedDistance: null as string | null,
+		},
+	};
+}
+
 function wholeWordPostgresPattern(word: string) {
 	const escaped = escapeRegex(word);
 	return `\\m${escaped}|${escaped}\\M`;
@@ -347,30 +442,27 @@ type FetchEvent = FetchEventsResult["events"][number];
 
 // const ASI_ROOMS = ['asi_de_at_ch', 'asi_regio_at_by', 'asi_regio_nord', 'asi_regio_ost', 'asi_regio_sw', 'asi_regio_west'];
 export function prepareEventsForUi(events: FetchEvent[]) {
-	return (
-		events
-			.map((event) => {
-				// hide that we took event from AIN channels. Stop when we have official cooperation with AIN.
-				if (event.host?.includes("Authentic Intimacy Network") || !isProperDisplayName(event.host)) {
-					event.host = null;
-				}
-				return {
-					...event,
-					hostSecret: undefined, // never leak this to the ui
-					// Admin UI loads provenance via getEventSourceOrigins — never ship it in list/detail payloads.
-					sourceOrigins: undefined,
-					author: event.author
-						? {
-								...event.author,
-								bio: getPublicProfileBioExcerpt({ bio: event.author?.bio }),
-							}
-						: undefined,
-				};
-			})
-	);
+	return events.map((event) => {
+		// hide that we took event from AIN channels. Stop when we have official cooperation with AIN.
+		if (event.host?.includes("Authentic Intimacy Network") || !isProperDisplayName(event.host)) {
+			event.host = null;
+		}
+		return {
+			...event,
+			hostSecret: undefined, // never leak this to the ui
+			// Admin UI loads provenance via getEventSourceOrigins — never ship it in list/detail payloads.
+			sourceOrigins: undefined,
+			author: event.author
+				? {
+						...event.author,
+						bio: getPublicProfileBioExcerpt({ bio: event.author?.bio }),
+					}
+				: undefined,
+		};
+	});
 }
 
-export function prepareEventsResultForUi(result: FetchEventsResult) {
+export function prepareEventsResultForUi<T extends FetchEventsResult>(result: T): Modify<T, { events: UiEvent[] }> {
 	return {
 		...result,
 		events: prepareEventsForUi(result.events),
@@ -390,6 +482,7 @@ export const loadEventsParamsSchema = v.partial(
 		offset: v.nullable(v.number()),
 		plzCity: v.nullable(v.string()),
 		distance: v.nullable(v.string()),
+		extendedDistance: v.nullable(v.string()),
 		lat: v.nullable(v.number()),
 		lng: v.nullable(v.number()),
 		searchTerm: v.nullable(v.string()),

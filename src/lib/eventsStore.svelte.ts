@@ -16,6 +16,7 @@ type PaginationState = {
 	limit: number;
 	plzCity?: string | null;
 	distance?: string | null;
+	extendedDistance?: string | null;
 	lat?: number | null;
 	lng?: number | null;
 	searchTerm?: string | null;
@@ -37,6 +38,7 @@ function initialPagination() {
 		limit: 8,
 		sortBy: "time",
 		sortOrder: "asc",
+		extendedDistance: null,
 		relevanceAt: null,
 	} satisfies PaginationState;
 }
@@ -112,6 +114,7 @@ export class EventsStore {
 		const requestParams = {
 			...params,
 			relevanceAt: append ? (this.pagination.relevanceAt ?? null) : null,
+			extendedDistance: append ? (this.pagination.extendedDistance ?? null) : null,
 		};
 		const applyPagination = (params: Parameters<typeof fetchEventsWithCookiePersistence>[0]) => {
 			// Normalize undefined to null for consistency with PaginationState type.
@@ -124,6 +127,7 @@ export class EventsStore {
 				endDate: params.endDate ?? null,
 				plzCity: params.plzCity ?? null,
 				distance: params.distance ?? null,
+				extendedDistance: `extendedDistance` in params ? (params.extendedDistance ?? null) : this.pagination.extendedDistance,
 				lat: params.lat ?? null,
 				lng: params.lng ?? null,
 				searchTerm: params.searchTerm ?? null,
@@ -182,6 +186,7 @@ export class EventsStore {
 				endDate: this.pagination.endDate,
 				plzCity: this.pagination.plzCity,
 				distance: this.pagination.distance,
+				extendedDistance: this.pagination.extendedDistance,
 				lat: this.pagination.lat,
 				lng: this.pagination.lng,
 				searchTerm: this.pagination.searchTerm,

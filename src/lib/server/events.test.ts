@@ -1,5 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { upsertEvents, prepareEventsForUi, fetchEvents, prepareEventsResultForUi, attendanceModesForFilter } from "./events";
+import {
+	upsertEvents,
+	prepareEventsForUi,
+	fetchEvents,
+	fetchEventsWithRadiusFallback,
+	prepareEventsResultForUi,
+	attendanceModesForFilter,
+} from "./events";
 import { generateSlug } from "#lib/common.ts";
 import { db, s } from "./db";
 import { eq } from "drizzle-orm";
@@ -361,14 +368,9 @@ describe("Events Module - Happy Flow Tests", () => {
 			const event = { name: "Conflict Listed Event", startAt, endAt: new Date("2024-12-22T22:00:00Z"), slug: "" };
 
 			const [inserted] = await upsertEvents([createTestEvent({ ...event, listed: true })]);
-			await db
-				.update(s.events)
-				.set({ listed: false, unlistReason: `jev_not_conscious` })
-				.where(eq(s.events.id, inserted.id));
+			await db.update(s.events).set({ listed: false, unlistReason: `jev_not_conscious` }).where(eq(s.events.id, inserted.id));
 
-			const [reupserted] = await upsertEvents([
-				createTestEvent({ ...event, listed: true, unlistReason: null }),
-			]);
+			const [reupserted] = await upsertEvents([createTestEvent({ ...event, listed: true, unlistReason: null })]);
 			expect(reupserted.listed).toBe(false);
 			expect(reupserted.unlistReason).toBe(`jev_not_conscious`);
 		});
@@ -382,20 +384,13 @@ describe("Events Module - Happy Flow Tests", () => {
 				slug: "",
 			};
 
-			const [unlisted] = await upsertEvents([
-				createTestEvent({ ...event, listed: false, unlistReason: `blacklist` }),
-			]);
+			const [unlisted] = await upsertEvents([createTestEvent({ ...event, listed: false, unlistReason: `blacklist` })]);
 			expect(unlisted.listed).toBe(false);
 			expect(unlisted.unlistReason).toBe(`blacklist`);
 
-			await db
-				.update(s.events)
-				.set({ listed: true, unlistReason: null })
-				.where(eq(s.events.id, unlisted.id));
+			await db.update(s.events).set({ listed: true, unlistReason: null }).where(eq(s.events.id, unlisted.id));
 
-			const [relisted] = await upsertEvents([
-				createTestEvent({ ...event, listed: true, unlistReason: null }),
-			]);
+			const [relisted] = await upsertEvents([createTestEvent({ ...event, listed: true, unlistReason: null })]);
 			expect(relisted.listed).toBe(true);
 			expect(relisted.unlistReason).toBeNull();
 		});
@@ -811,7 +806,15 @@ describe("Events Module - Happy Flow Tests", () => {
 				const startAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 				await upsertEvents([
 					createTestEvent({ name: "In person", slug: "in-person", startAt, attendanceMode: `offline` }),
-					createTestEvent({ name: "Online only", slug: "online-only", startAt, attendanceMode: `online`, address: [`Online`], latitude: null, longitude: null }),
+					createTestEvent({
+						name: "Online only",
+						slug: "online-only",
+						startAt,
+						attendanceMode: `online`,
+						address: [`Online`],
+						latitude: null,
+						longitude: null,
+					}),
 					createTestEvent({ name: "Hybrid", slug: "hybrid", startAt, attendanceMode: `offline+online` }),
 				]);
 
@@ -1315,6 +1318,142 @@ describe("Events Module - Happy Flow Tests", () => {
 
 				expect(result.events).toHaveLength(1);
 				expect(result.events[0].name).toBe("Event with Coords");
+			});
+		});
+
+		describe("Wider radius fallback", () => {
+			it("picks the smallest larger radius reaching at least 15 events and supports pagination", async () => {
+				const berlinLat = 52.52;
+				const berlinLng = 13.405;
+				const ring100Lat = 53.24; // ~80 km north of Berlin (within 100 km, outside 50 km)
+				const ring150Lat = 53.65; // ~126 km north of Berlin (within 150 km, outside 100 km)
+				const futureDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+				const events100 = Array.from({ length: 5 }, (_, index) =>
+					createTestEvent({
+						name: `Ring100 Event ${index + 1}`,
+						latitude: ring100Lat,
+						longitude: berlinLng,
+						slug: `ring100-event-${index + 1}`,
+						sourceUrl: `https://example.com/ring100-event-${index + 1}`,
+						startAt: new Date(futureDate.getTime() + index * 60_000),
+					}),
+				);
+				const events150 = Array.from({ length: 10 }, (_, index) =>
+					createTestEvent({
+						name: `Ring150 Event ${index + 1}`,
+						latitude: ring150Lat,
+						longitude: berlinLng,
+						slug: `ring150-event-${index + 1}`,
+						sourceUrl: `https://example.com/ring150-event-${index + 1}`,
+						startAt: new Date(futureDate.getTime() + (index + 5) * 60_000),
+					}),
+				);
+
+				await upsertEvents([...events100, ...events150]);
+
+				const page1 = prepareEventsResultForUi(
+					await fetchEventsWithRadiusFallback({
+						lat: berlinLat,
+						lng: berlinLng,
+						distance: `50`,
+						limit: 8,
+						page: 1,
+					}),
+				);
+
+				expect(page1.pagination.distance).toBe(`50`);
+				expect(page1.pagination.extendedDistance).toBe(`150`);
+				expect(page1.pagination.totalEvents).toBe(15);
+				expect(page1.pagination.totalPages).toBe(2);
+				expect(page1.events).toHaveLength(8);
+
+				const page2 = prepareEventsResultForUi(
+					await fetchEventsWithRadiusFallback({
+						lat: berlinLat,
+						lng: berlinLng,
+						distance: `50`,
+						extendedDistance: page1.pagination.extendedDistance,
+						relevanceAt: page1.pagination.relevanceAt,
+						limit: 8,
+						page: 2,
+					}),
+				);
+
+				expect(page2.pagination.distance).toBe(`50`);
+				expect(page2.pagination.extendedDistance).toBe(`150`);
+				expect(page2.pagination.totalEvents).toBe(15);
+				expect(page2.events).toHaveLength(7);
+
+				const allIds = new Set([...page1.events, ...page2.events].map((event) => event.id));
+				expect(allIds.size).toBe(15);
+			});
+
+			it("falls back to the first larger radius with any events when no step reaches 15", async () => {
+				const berlinLat = 52.52;
+				const berlinLng = 13.405;
+				const ring100Lat = 53.24;
+				const ring150Lat = 53.65;
+				const futureDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+				await upsertEvents([
+					createTestEvent({
+						name: `Few Ring100 Event`,
+						latitude: ring100Lat,
+						longitude: berlinLng,
+						slug: `few-ring100-event`,
+						sourceUrl: `https://example.com/few-ring100-event`,
+						startAt: futureDate,
+					}),
+					createTestEvent({
+						name: `Few Ring150 Event`,
+						latitude: ring150Lat,
+						longitude: berlinLng,
+						slug: `few-ring150-event`,
+						sourceUrl: `https://example.com/few-ring150-event`,
+						startAt: new Date(futureDate.getTime() + 60_000),
+					}),
+				]);
+
+				const result = prepareEventsResultForUi(
+					await fetchEventsWithRadiusFallback({
+						lat: berlinLat,
+						lng: berlinLng,
+						distance: `50`,
+					}),
+				);
+
+				expect(result.pagination.distance).toBe(`50`);
+				expect(result.pagination.extendedDistance).toBe(`100`);
+				expect(result.pagination.totalEvents).toBe(1);
+				expect(result.events).toHaveLength(1);
+				expect(result.events[0]?.name).toBe(`Few Ring100 Event`);
+			});
+
+			it("skips fallback when the selected radius already has events", async () => {
+				const futureDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+				await upsertEvents([
+					createTestEvent({
+						name: `Nearby Event`,
+						latitude: 52.52,
+						longitude: 13.405,
+						slug: `nearby-fallback-skip`,
+						sourceUrl: `https://example.com/nearby-fallback-skip`,
+						startAt: futureDate,
+					}),
+				]);
+
+				const result = prepareEventsResultForUi(
+					await fetchEventsWithRadiusFallback({
+						lat: 52.52,
+						lng: 13.405,
+						distance: `50`,
+					}),
+				);
+
+				expect(result.events).toHaveLength(1);
+				expect(result.pagination.extendedDistance).toBeNull();
 			});
 		});
 

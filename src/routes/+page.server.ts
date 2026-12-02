@@ -1,4 +1,4 @@
-import { fetchEvents, prepareEventsResultForUi, type LoadEventsParams } from "#lib/server/events.ts";
+import { fetchEventsWithRadiusFallback, prepareEventsResultForUi, type LoadEventsParams } from "#lib/server/events.ts";
 import type { PageServerLoad } from "./$types";
 import { loadFiltersFromCookie, LOCATION_INTERACTED_COOKIE_NAME, saveFiltersToCookie } from "#lib/cookie-utils.ts";
 import { coarseLatLngForAnalytics } from "#lib/locationFilter.ts";
@@ -38,7 +38,7 @@ export const load = (async ({ cookies, locals }) => {
 		}
 	}
 
-	const { events, pagination } = prepareEventsResultForUi(await fetchEvents(params));
+	const { events, pagination } = prepareEventsResultForUi(await fetchEventsWithRadiusFallback(params));
 
 	saveFiltersToCookie(cookies, {
 		...(savedFilters ?? {}),
@@ -60,6 +60,7 @@ export const load = (async ({ cookies, locals }) => {
 		...coarseCoords,
 		plzCity: pagination.plzCity,
 		distance: pagination.distance,
+		extendedDistance: pagination.extendedDistance,
 		searchTerm: pagination.searchTerm,
 		sortBy: pagination.sortBy,
 		sortOrder: pagination.sortOrder,

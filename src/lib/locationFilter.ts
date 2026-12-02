@@ -1,6 +1,16 @@
 export const ALLOWED_DISTANCE_VALUES = [`5`, `10`, `15`, `30`, `50`, `100`, `150`, `300`, `500`, `9000`] as const;
 
+export const WIDER_RADIUS_EVENT_THRESHOLD = 15;
+
 export type AllowedDistance = (typeof ALLOWED_DISTANCE_VALUES)[number];
+
+/** Larger allowed radius steps after `distance`, in ascending order. */
+export function largerDistanceValues(distance: string | null | undefined): AllowedDistance[] {
+	if (!distance || !isValidDistance(distance)) return [];
+	const index = ALLOWED_DISTANCE_VALUES.indexOf(distance as AllowedDistance);
+	if (index < 0) return [];
+	return ALLOWED_DISTANCE_VALUES.slice(index + 1);
+}
 
 export function isValidLatitude(lat: number | null | undefined) {
 	if (lat == null) return false;
