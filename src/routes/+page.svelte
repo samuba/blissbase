@@ -158,7 +158,7 @@
 					{#if eventsStore.pagination.extendedFromDistance}
 						<div
 							role="status"
-							class="rounded-box border-primary/40 bg-primary/10 text-primary-content flex items-start gap-3 border px-4 py-3 sm:items-center"
+							class="border-primary rounded-box bg-primary/20 text-primary-content flex items-start gap-3 border px-4 py-3 sm:items-center"
 							data-testid="events-extended-radius-notice"
 						>
 							<i class="icon-[ph--map-pin] mt-0.5 size-5 shrink-0 sm:mt-0"></i>
@@ -168,7 +168,7 @@
 										.pagination.distance} km erweitert.
 								</p>
 								{#if (eventsStore.pagination.totalEvents ?? 0) < WIDER_RADIUS_EVENT_THRESHOLD}
-									<p class="text-primary-content/75 text-sm" data-testid="events-extended-radius-few">
+									<p class="text-primary-content/80 text-sm" data-testid="events-extended-radius-few">
 										Auch im größeren Radius gibt es aktuell nur wenige Treffer.
 									</p>
 								{/if}
