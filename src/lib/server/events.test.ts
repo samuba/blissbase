@@ -1454,6 +1454,65 @@ describe("Events Module - Happy Flow Tests", () => {
 				expect(result.pagination.distance).toBe(`50`);
 				expect(result.pagination.extendedFromDistance).toBeNull();
 			});
+
+			it("jumps directly across multiple empty steps from 5 km to 150 km", async () => {
+				const berlinLat = 52.52;
+				const berlinLng = 13.405;
+				const ring100Lat = 53.24;
+				const ring150Lat = 53.65;
+				const futureDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+				await upsertEvents([
+					...Array.from({ length: 5 }, (_, index) =>
+						createTestEvent({
+							name: `Jump100 Event ${index + 1}`,
+							latitude: ring100Lat,
+							longitude: berlinLng,
+							slug: `jump100-event-${index + 1}`,
+							sourceUrl: `https://example.com/jump100-event-${index + 1}`,
+							startAt: new Date(futureDate.getTime() + index * 60_000),
+						}),
+					),
+					...Array.from({ length: 10 }, (_, index) =>
+						createTestEvent({
+							name: `Jump150 Event ${index + 1}`,
+							latitude: ring150Lat,
+							longitude: berlinLng,
+							slug: `jump150-event-${index + 1}`,
+							sourceUrl: `https://example.com/jump150-event-${index + 1}`,
+							startAt: new Date(futureDate.getTime() + (index + 5) * 60_000),
+						}),
+					),
+				]);
+
+				const result = prepareEventsResultForUi(
+					await fetchEventsWithRadiusFallback({
+						lat: berlinLat,
+						lng: berlinLng,
+						distance: `5`,
+						limit: 8,
+					}),
+				);
+
+				expect(result.pagination.distance).toBe(`150`);
+				expect(result.pagination.extendedFromDistance).toBe(`5`);
+				expect(result.pagination.totalEvents).toBe(15);
+				expect(result.events).toHaveLength(8);
+			});
+
+			it("returns empty with null extendedFromDistance when no larger radius has events", async () => {
+				const result = prepareEventsResultForUi(
+					await fetchEventsWithRadiusFallback({
+						lat: 52.52,
+						lng: 13.405,
+						distance: `5`,
+					}),
+				);
+
+				expect(result.events).toHaveLength(0);
+				expect(result.pagination.distance).toBe(`5`);
+				expect(result.pagination.extendedFromDistance).toBeNull();
+			});
 		});
 
 		describe("Search functionality", () => {
