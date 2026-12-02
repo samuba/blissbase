@@ -49,6 +49,9 @@ Wuchale is used for i18n.
 Never touch *.po files cuz they generate on the fly automatically.
 Use german Umlaute (ä,ö,ü etc) in all german texts.
 
+## Changelog
+When you ship a user-facing feature, add a short plain-language entry to `src/lib/changelog.ts` (what users can do or notice, no jargon).
+
 ## server communication
 Prefer rpc calls via svelte remote functions.
 All remote function files are placed in src/lib/rpc.

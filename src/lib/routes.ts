@@ -14,6 +14,7 @@ export const routes = {
 	about: () => resolve(`about`),
 	hosts: () => resolve(`hosts`),
 	faq: () => resolve(`faq`),
+	changelog: () => resolve(`changelog`),
 	privacyPolicy: () => resolve(`legal/privacy-policy`),
 	termsOfService: () => resolve(`legal/terms-of-service`),
 	typeSpecimen: () => resolve(`type-specimen`),

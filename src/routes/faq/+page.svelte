@@ -248,6 +248,19 @@
 		</div>
 
 		<div class="card bg-base-100 p-6 shadow">
+			<h2 class="text-lg font-semibold">Was hat sich bei Blissbase zuletzt geändert?</h2>
+			<div class="text-base-content/80 mt-2 space-y-3">
+				<p>
+					Wenn dich interessiert, was sich kürzlich geändert hat oder woran wir arbeiten: im Changelog findest du kurze Einblicke in
+					Alltagssprache.
+				</p>
+				<p>
+					<a href={routes.changelog()} class="link font-semibold" data-testid="faq-changelog-link">Zum Changelog</a>
+				</p>
+			</div>
+		</div>
+
+		<div class="card bg-base-100 p-6 shadow">
 			<p>
 				Deine Frage wurde nicht beantwortet?
 				<a href="mailto:hi@blissbase.app" class="link ml-1 font-semibold">Schreib uns.</a>
