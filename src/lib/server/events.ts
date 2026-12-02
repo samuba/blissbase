@@ -3,7 +3,7 @@ import { asc, count, gte, or, and, lt, isNotNull, lte, gt, sql, desc, eq, inArra
 import { today as getToday, parseDate, CalendarDate } from "@internationalized/date";
 import { reverseGeocodeCityCached } from "#lib/server/google.ts";
 import { resolveFilterCoordinates } from "#lib/server/locationDistance.ts";
-import { sanitizeLocationParams } from "#lib/locationFilter.ts";
+import { largerDistanceValues, sanitizeLocationParams, WIDER_RADIUS_EVENT_THRESHOLD } from "#lib/locationFilter.ts";
 import type { InsertEvent } from "#lib/types.ts";
 import { escapeRegex, type Modify } from "#lib/common.ts";
 import { resolveEventSourceFilter } from "#lib/commonWithScripts.ts";
@@ -82,6 +82,66 @@ export function attendanceModesForFilter(filter: AttendanceMode | null | undefin
 }
 
 export async function fetchEvents(params: LoadEventsParams) {
+	const context = await buildEventQueryContext(params);
+	return executeEventsQuery({ context, distance: context.distance, resolveCityName: true });
+}
+
+/**
+ * When page 1 returns 0 events for the selected radius, find the smallest larger
+ * `ALLOWED_DISTANCE_VALUES` step with at least {@link WIDER_RADIUS_EVENT_THRESHOLD} events
+ * (or the first larger step with any events) via a single `LIMIT 15` distance probe, then
+ * run one query for that radius. Returns the widened radius in `pagination.distance` and
+ * records the empty starting radius in `pagination.extendedFromDistance`.
+ */
+export async function fetchEventsWithRadiusFallback(params: LoadEventsParams) {
+	const context = await buildEventQueryContext(params);
+	const canWiden =
+		context.page === 1 && Boolean(context.distance) && Boolean(context.geocodedCoords) && context.attendanceMode !== `online`;
+
+	const primary = await executeEventsQuery({ context, distance: context.distance, resolveCityName: !canWiden });
+
+	if (!canWiden || (primary.pagination.totalEvents ?? 0) > 0) {
+		const plzCity = primary.pagination.plzCity ?? (await resolveCityNameForContext(context));
+		return {
+			...primary,
+			pagination: {
+				...primary.pagination,
+				plzCity,
+				extendedFromDistance: null as string | null,
+			},
+		};
+	}
+
+	const selectedDistance = context.distance!;
+	const nextDistance = await findFallbackDistance({
+		context,
+		selectedDistance,
+	});
+
+	if (!nextDistance) {
+		const plzCity = await resolveCityNameForContext(context);
+		return {
+			...primary,
+			pagination: {
+				...primary.pagination,
+				plzCity,
+				extendedFromDistance: null as string | null,
+			},
+		};
+	}
+
+	const widened = await executeEventsQuery({ context, distance: nextDistance, resolveCityName: true });
+	return {
+		...widened,
+		pagination: {
+			...widened.pagination,
+			distance: nextDistance,
+			extendedFromDistance: selectedDistance as string | null,
+		},
+	};
+}
+
+async function buildEventQueryContext(params: LoadEventsParams) {
 	const sanitizedParams = sanitizeLocationParams(params);
 	const { plzCity, distance, lat, lng, searchTerm, onlyOnlineEvents } = sanitizedParams;
 	const categorySlugs = uniqueCategorySlugs(params.categorySlugs);
@@ -139,16 +199,16 @@ export async function fetchEvents(params: LoadEventsParams) {
 	// Already implied by stillRelevantCondition (maxElapsed caps at 32h). Repeated outside the OR so Postgres can bound
 	// the (listed, start_at) index scan; otherwise ORDER BY start_at LIMIT walks every past listed event first.
 	const relevantStartBound = isHistoricalRange ? undefined : gte(s.events.startAt, new Date(relevanceAt.getTime() - 32 * 60 * 60 * 1000));
-	const allConditions = [and(s.events.listed), dateCondition, relevantStartBound];
+	const baseConditions = [and(s.events.listed), dateCondition, relevantStartBound];
 
 	if (sourceFilter?.length === 1) {
-		allConditions.push(eq(s.events.source, sourceFilter[0]!));
+		baseConditions.push(eq(s.events.source, sourceFilter[0]!));
 	} else if (sourceFilter?.length) {
-		allConditions.push(inArray(s.events.source, sourceFilter));
+		baseConditions.push(inArray(s.events.source, sourceFilter));
 	}
 
 	const attendanceModes = attendanceModesForFilter(attendanceMode);
-	if (attendanceModes) allConditions.push(inArray(s.events.attendanceMode, attendanceModes));
+	if (attendanceModes) baseConditions.push(inArray(s.events.attendanceMode, attendanceModes));
 
 	let geocodedCoords: { lat: number; lng: number } | null = null;
 
@@ -159,12 +219,6 @@ export async function fetchEvents(params: LoadEventsParams) {
 			lng,
 			apiKey: GOOGLE_MAPS_API_KEY,
 		});
-
-		if (geocodedCoords) {
-			const distanceMeters = parseFloat(distance) * 1000;
-			const proximityCondition = sql`earth_distance(ll_to_earth(${s.events.latitude}, ${s.events.longitude}), ll_to_earth(${geocodedCoords.lat}, ${geocodedCoords.lng})) <= ${distanceMeters} AND ${s.events.latitude} IS NOT NULL AND ${s.events.longitude} IS NOT NULL`;
-			allConditions.push(proximityCondition);
-		}
 	}
 
 	if (sortBy === "distance" && !geocodedCoords) {
@@ -218,7 +272,7 @@ export async function fetchEvents(params: LoadEventsParams) {
 
 		if (wordConditions.length) {
 			const searchTermCondition = or(...wordConditions);
-			allConditions.push(searchTermCondition);
+			baseConditions.push(searchTermCondition);
 		}
 	}
 
@@ -245,16 +299,62 @@ export async function fetchEvents(params: LoadEventsParams) {
 			categoryConditions.push(sql`COALESCE(cardinality(${s.events.tagSlugs}), 0) = 0`);
 		}
 
-		allConditions.push(categoryConditions.length ? or(...categoryConditions) : sql`false`);
+		baseConditions.push(categoryConditions.length ? or(...categoryConditions) : sql`false`);
+	}
+
+	return {
+		params,
+		plzCity,
+		distance,
+		lat,
+		lng,
+		searchTerm,
+		categorySlugs,
+		startCalDate,
+		endCalDate,
+		limit,
+		page,
+		offset,
+		sortBy,
+		sortOrder,
+		source,
+		attendanceMode,
+		relevanceAtIso,
+		geocodedCoords,
+		baseConditions,
+		orderByClause,
+	};
+}
+
+async function resolveCityNameForContext(context: Awaited<ReturnType<typeof buildEventQueryContext>>) {
+	if (context.lat != null && context.lng != null && !context.plzCity) {
+		return await reverseGeocodeCityCached(context.lat, context.lng, GOOGLE_MAPS_API_KEY);
+	}
+	return context.plzCity;
+}
+
+async function executeEventsQuery(args: {
+	context: Awaited<ReturnType<typeof buildEventQueryContext>>;
+	distance: string | null | undefined;
+	resolveCityName: boolean;
+}) {
+	const { context, distance, resolveCityName } = args;
+	const { geocodedCoords } = context;
+	const allConditions = [...context.baseConditions];
+
+	if (geocodedCoords && distance) {
+		const distanceMeters = parseFloat(distance) * 1000;
+		const proximityCondition = sql`earth_distance(ll_to_earth(${s.events.latitude}, ${s.events.longitude}), ll_to_earth(${geocodedCoords.lat}, ${geocodedCoords.lng})) <= ${distanceMeters} AND ${s.events.latitude} IS NOT NULL AND ${s.events.longitude} IS NOT NULL`;
+		allConditions.push(proximityCondition);
 	}
 
 	const finalCondition = and(...allConditions.filter(Boolean));
 
 	const eventsQuery = db.query.events.findMany({
 		where: finalCondition,
-		orderBy: orderByClause,
-		limit: limit,
-		offset: offset,
+		orderBy: context.orderByClause,
+		limit: context.limit,
+		offset: context.offset,
 		with: eventWith,
 		extras: {
 			distanceKm: geocodedCoords
@@ -277,40 +377,71 @@ export async function fetchEvents(params: LoadEventsParams) {
 	console.log(`Query execution time: ${endTime - startTime}ms`);
 
 	const totalEvents = totalResult[0].count;
-	const totalPages = Math.ceil(totalEvents / limit);
+	const totalPages = Math.ceil(totalEvents / context.limit);
 
-	const usedLat = geocodedCoords ? geocodedCoords.lat : lat;
-	const usedLng = geocodedCoords ? geocodedCoords.lng : lng;
-
-	// Resolve city name from coordinates if using current location
-	let resolvedCityName: string | null = null;
-	if (lat != null && lng != null && !plzCity) {
-		// Only resolve city name when using coordinates directly (not when plzCity was provided)
-		resolvedCityName = await reverseGeocodeCityCached(lat, lng, GOOGLE_MAPS_API_KEY);
-	}
+	const usedLat = geocodedCoords ? geocodedCoords.lat : context.lat;
+	const usedLng = geocodedCoords ? geocodedCoords.lng : context.lng;
+	const resolvedPlzCity = resolveCityName ? await resolveCityNameForContext(context) : context.plzCity;
 
 	return {
 		events,
 		pagination: {
-			startDate: params.startDate ? startCalDate.toString() : undefined,
-			endDate: params.endDate ? endCalDate.toString() : undefined,
+			startDate: context.params.startDate ? context.startCalDate.toString() : undefined,
+			endDate: context.params.endDate ? context.endCalDate.toString() : undefined,
 			lat: usedLat,
 			lng: usedLng,
 			totalEvents,
 			totalPages,
-			plzCity: resolvedCityName || plzCity,
+			plzCity: resolvedPlzCity,
 			distance,
-			page,
-			limit,
-			searchTerm,
-			sortBy,
-			sortOrder,
-			categorySlugs: categorySlugs.length ? categorySlugs : undefined,
-			attendanceMode,
-			source,
-			relevanceAt: relevanceAtIso,
+			page: context.page,
+			limit: context.limit,
+			searchTerm: context.searchTerm,
+			sortBy: context.sortBy,
+			sortOrder: context.sortOrder,
+			categorySlugs: context.categorySlugs.length ? context.categorySlugs : undefined,
+			attendanceMode: context.attendanceMode,
+			source: context.source,
+			relevanceAt: context.relevanceAtIso,
 		} satisfies LoadEventsParams & { totalEvents: number; totalPages: number },
 	};
+}
+
+/**
+ * Single-query probe for the smallest larger allowed radius that yields at least
+ * {@link WIDER_RADIUS_EVENT_THRESHOLD} events, or the first larger radius with any events.
+ */
+async function findFallbackDistance(args: { context: Awaited<ReturnType<typeof buildEventQueryContext>>; selectedDistance: string }) {
+	const { context, selectedDistance } = args;
+	const { geocodedCoords } = context;
+	if (!geocodedCoords) return null;
+
+	const largerSteps = largerDistanceValues(selectedDistance);
+	if (!largerSteps.length) return null;
+
+	const maxDistanceMeters = Number(largerSteps[largerSteps.length - 1]) * 1000;
+	const distanceMetersExpr = sql<number>`earth_distance(ll_to_earth(${s.events.latitude}, ${s.events.longitude}), ll_to_earth(${geocodedCoords.lat}, ${geocodedCoords.lng}))`;
+
+	const nearestRows = await db
+		.select({ distanceMeters: distanceMetersExpr })
+		.from(s.events)
+		.where(
+			and(
+				...context.baseConditions.filter(Boolean),
+				isNotNull(s.events.latitude),
+				isNotNull(s.events.longitude),
+				sql`${distanceMetersExpr} <= ${maxDistanceMeters}`,
+			),
+		)
+		.orderBy(sql`${distanceMetersExpr} ASC`)
+		.limit(WIDER_RADIUS_EVENT_THRESHOLD);
+
+	if (!nearestRows.length) return null;
+
+	const targetRow = nearestRows.length >= WIDER_RADIUS_EVENT_THRESHOLD ? nearestRows[WIDER_RADIUS_EVENT_THRESHOLD - 1]! : nearestRows[0]!;
+	const targetMeters = Number(targetRow.distanceMeters);
+
+	return largerSteps.find((step) => Number(step) * 1000 >= targetMeters) ?? null;
 }
 
 function wholeWordPostgresPattern(word: string) {
@@ -347,30 +478,27 @@ type FetchEvent = FetchEventsResult["events"][number];
 
 // const ASI_ROOMS = ['asi_de_at_ch', 'asi_regio_at_by', 'asi_regio_nord', 'asi_regio_ost', 'asi_regio_sw', 'asi_regio_west'];
 export function prepareEventsForUi(events: FetchEvent[]) {
-	return (
-		events
-			.map((event) => {
-				// hide that we took event from AIN channels. Stop when we have official cooperation with AIN.
-				if (event.host?.includes("Authentic Intimacy Network") || !isProperDisplayName(event.host)) {
-					event.host = null;
-				}
-				return {
-					...event,
-					hostSecret: undefined, // never leak this to the ui
-					// Admin UI loads provenance via getEventSourceOrigins — never ship it in list/detail payloads.
-					sourceOrigins: undefined,
-					author: event.author
-						? {
-								...event.author,
-								bio: getPublicProfileBioExcerpt({ bio: event.author?.bio }),
-							}
-						: undefined,
-				};
-			})
-	);
+	return events.map((event) => {
+		// hide that we took event from AIN channels. Stop when we have official cooperation with AIN.
+		if (event.host?.includes("Authentic Intimacy Network") || !isProperDisplayName(event.host)) {
+			event.host = null;
+		}
+		return {
+			...event,
+			hostSecret: undefined, // never leak this to the ui
+			// Admin UI loads provenance via getEventSourceOrigins — never ship it in list/detail payloads.
+			sourceOrigins: undefined,
+			author: event.author
+				? {
+						...event.author,
+						bio: getPublicProfileBioExcerpt({ bio: event.author?.bio }),
+					}
+				: undefined,
+		};
+	});
 }
 
-export function prepareEventsResultForUi(result: FetchEventsResult) {
+export function prepareEventsResultForUi<T extends FetchEventsResult>(result: T): Modify<T, { events: UiEvent[] }> {
 	return {
 		...result,
 		events: prepareEventsForUi(result.events),
@@ -401,6 +529,7 @@ export const loadEventsParamsSchema = v.partial(
 		source: v.nullable(v.string()),
 		relevanceAt: v.nullable(v.pipe(v.string(), v.isoTimestamp())),
 		// these are not used as params but are returned in the pagination object
+		extendedFromDistance: v.nullable(v.string()),
 		totalEvents: v.nullable(v.number()),
 		totalPages: v.nullable(v.number()),
 	}),

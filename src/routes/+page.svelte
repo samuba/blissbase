@@ -13,6 +13,7 @@
 	import { now } from "#lib/now.svelte.ts";
 	import { heroMobile, heroTablet, heroDesktopUrl } from "#lib/assets/hero-images.ts";
 	import { buildEventListingItems, type EventListingDividerSection } from "#lib/eventListingSections.ts";
+	import { WIDER_RADIUS_EVENT_THRESHOLD } from "#lib/locationFilter.ts";
 	import { offeringsNavHint } from "#lib/offeringsNavHint.svelte.ts";
 	import { onDestroy, onMount } from "svelte";
 
@@ -59,6 +60,7 @@
 				...d.pagination,
 				startDate: d.pagination?.startDate ?? null,
 				endDate: d.pagination?.endDate ?? null,
+				extendedFromDistance: d.pagination?.extendedFromDistance ?? null,
 			},
 		});
 	}
@@ -153,6 +155,27 @@
 				</div>
 			{:else if eventsStore.hasEvents}
 				<div class="fade-in flex w-full flex-col gap-4">
+					{#if eventsStore.pagination.extendedFromDistance}
+						<div
+							role="status"
+							class="border-primary rounded-box bg-primary/20 text-primary-content flex items-start gap-3 border px-4 py-3 sm:items-center"
+							data-testid="events-extended-radius-notice"
+						>
+							<i class="icon-[ph--map-pin] mt-0.5 size-5 shrink-0 sm:mt-0"></i>
+							<div class="flex flex-col gap-0.5">
+								<p class="text-sm font-medium sm:text-base" data-testid="events-extended-radius-label">
+									Keine Events im Radius von {eventsStore.pagination.extendedFromDistance} km gefunden. Der Radius wurde daher auf {eventsStore
+										.pagination.distance} km erweitert.
+								</p>
+								{#if (eventsStore.pagination.totalEvents ?? 0) < WIDER_RADIUS_EVENT_THRESHOLD}
+									<p class="text-primary-content/80 text-sm" data-testid="events-extended-radius-few">
+										Auch im größeren Radius gibt es aktuell nur wenige Treffer.
+									</p>
+								{/if}
+							</div>
+						</div>
+					{/if}
+
 					<div class="grid gap-4 min-[920px]:grid-cols-2">
 						{@render createEventCta()}
 						{#each listingItems as item (item.kind === `event` ? item.event.id : item.section)}

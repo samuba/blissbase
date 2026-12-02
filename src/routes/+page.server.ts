@@ -1,4 +1,4 @@
-import { fetchEvents, prepareEventsResultForUi, type LoadEventsParams } from "#lib/server/events.ts";
+import { fetchEventsWithRadiusFallback, prepareEventsResultForUi, type LoadEventsParams } from "#lib/server/events.ts";
 import type { PageServerLoad } from "./$types";
 import { loadFiltersFromCookie, LOCATION_INTERACTED_COOKIE_NAME, saveFiltersToCookie } from "#lib/cookie-utils.ts";
 import { coarseLatLngForAnalytics } from "#lib/locationFilter.ts";
@@ -38,7 +38,9 @@ export const load = (async ({ cookies, locals }) => {
 		}
 	}
 
-	const { events, pagination } = prepareEventsResultForUi(await fetchEvents(params));
+	const { events, pagination: rawPagination } = prepareEventsResultForUi(await fetchEventsWithRadiusFallback(params));
+	// First-time visitors didn't pick the initial 50 km radius themselves, so widen silently without showing the notice.
+	const pagination = autoDetectedCity ? { ...rawPagination, extendedFromDistance: null } : rawPagination;
 
 	saveFiltersToCookie(cookies, {
 		...(savedFilters ?? {}),
@@ -60,6 +62,7 @@ export const load = (async ({ cookies, locals }) => {
 		...coarseCoords,
 		plzCity: pagination.plzCity,
 		distance: pagination.distance,
+		extendedFromDistance: pagination.extendedFromDistance,
 		searchTerm: pagination.searchTerm,
 		sortBy: pagination.sortBy,
 		sortOrder: pagination.sortOrder,

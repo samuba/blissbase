@@ -1,4 +1,4 @@
-import { fetchEvents, loadEventsParamsSchema, prepareEventsResultForUi } from "#lib/server/events.ts";
+import { fetchEventsWithRadiusFallback, loadEventsParamsSchema, prepareEventsResultForUi } from "#lib/server/events.ts";
 import { loadFiltersFromCookie, saveFiltersToCookie } from "#lib/cookie-utils.ts";
 import { coarseLatLngForAnalytics } from "#lib/locationFilter.ts";
 import { getRequestEvent, command, query } from "$app/server";
@@ -15,8 +15,8 @@ export const fetchEventsWithCookiePersistence = command(loadEventsParamsSchema, 
 	const fetchParams = { ...params, source };
 
 	if (!cookies) {
-		// Fallback to regular fetchEvents if no cookies context
-		return prepareEventsResultForUi(await fetchEvents(fetchParams));
+		// Fallback to regular fetch if no cookies context
+		return prepareEventsResultForUi(await fetchEventsWithRadiusFallback(fetchParams));
 	}
 
 	// Load saved filters from cookie
@@ -38,8 +38,8 @@ export const fetchEventsWithCookiePersistence = command(loadEventsParamsSchema, 
 			source !== (savedFilters.source ?? null)
 		: true;
 
-	// Fetch events with current params
-	const result = prepareEventsResultForUi(await fetchEvents(fetchParams));
+	// Fetch events with current params (with automatic wider-radius fallback when empty)
+	const result = prepareEventsResultForUi(await fetchEventsWithRadiusFallback(fetchParams));
 
 	const coarseCoords = coarseLatLngForAnalytics({
 		lat: result.pagination.lat,
@@ -52,6 +52,7 @@ export const fetchEventsWithCookiePersistence = command(loadEventsParamsSchema, 
 		...coarseCoords,
 		plzCity: result.pagination.plzCity,
 		distance: result.pagination.distance,
+		extendedFromDistance: result.pagination.extendedFromDistance,
 		searchTerm: result.pagination.searchTerm,
 		sortBy: result.pagination.sortBy,
 		sortOrder: result.pagination.sortOrder,
@@ -61,13 +62,13 @@ export const fetchEventsWithCookiePersistence = command(loadEventsParamsSchema, 
 	});
 
 	// Save to cookie only if params have changed (and not on pagination)
-	if (hasChanged && params.page === 1) {
+	if ((hasChanged || result.pagination.distance !== params.distance) && params.page === 1) {
 		saveFiltersToCookie(cookies, {
 			...(savedFilters ?? {}),
 			startDate: params.startDate,
 			endDate: params.endDate,
 			plzCity: params.plzCity,
-			distance: params.distance,
+			distance: result.pagination.distance,
 			lat: params.lat,
 			lng: params.lng,
 			searchTerm: params.searchTerm,
