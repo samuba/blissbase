@@ -376,6 +376,27 @@ describe("Events Module - Happy Flow Tests", () => {
 			expect(reupserted.unlistReason).toBe(`jev_not_conscious`);
 		});
 
+		it("should keep admin-set editorsPick and spotlight on conflicting upserts", async () => {
+			const event = { name: "Rescraped Pick", startAt: new Date("2024-12-24T19:00:00Z"), endAt: new Date("2024-12-24T22:00:00Z"), slug: "" };
+			const editorsPick = {
+				startsAt: null,
+				endsAt: null,
+				radius: true,
+				categorySlugs: [`dance`],
+				keywords: [`tantra`],
+				badgeDe: `Unser Tipp`,
+				badgeEn: null,
+			} satisfies EditorsPick;
+
+			const [inserted] = await upsertEvents([createTestEvent(event)]);
+			await db.update(s.events).set({ editorsPick, spotlight: `promo` }).where(eq(s.events.id, inserted.id));
+
+			const [rescraped] = await upsertEvents([createTestEvent({ ...event, description: `Updated by scraper` })]);
+			expect(rescraped.description).toBe(`Updated by scraper`);
+			expect(rescraped.editorsPick).toEqual(editorsPick);
+			expect(rescraped.spotlight).toBe(`promo`);
+		});
+
 		it("should set unlistReason when upserting an unlisted event and clear it when listed", async () => {
 			const startAt = new Date("2024-12-23T19:00:00Z");
 			const event = {
@@ -2047,7 +2068,12 @@ describe("Events Module - Happy Flow Tests", () => {
 
 			async function fetchPinned(params: Parameters<typeof fetchEventsWithRadiusFallback>[0]) {
 				const result = prepareEventsResultForUi(await fetchEventsWithRadiusFallback({ ...berlin, distance: `50`, ...params }));
-				return { pinned: result.pinnedEvents.map((event) => event.name), organic: result.events.map((event) => event.name) };
+				return {
+					pinned: result.pinnedEvents.map((event) => event.name),
+					organic: result.events.map((event) => event.name),
+					distance: result.pagination.distance,
+					extendedFromDistance: result.pagination.extendedFromDistance,
+				};
 			}
 
 			it("pins an in-radius pick and leaves the organic list untouched", async () => {
@@ -2098,6 +2124,28 @@ describe("Events Module - Happy Flow Tests", () => {
 				expect(tantra.organic).toEqual([]);
 
 				expect((await fetchPinned({ categorySlugs: [`dance`] })).pinned).toEqual([`Evening Circle`]);
+			});
+
+			it("does not widen the radius past a keyword pick inside it", async () => {
+				await insertEvent({ name: "Evening Circle", editorsPick: { ...radiusPick, radius: false, keywords: [`tantra`] } });
+				await insertEvent({ name: "Tantra Abend", latitude: 53.24 });
+
+				const result = await fetchPinned({ searchTerm: `tantra` });
+
+				expect(result.pinned).toEqual([`Evening Circle`]);
+				expect(result.organic).toEqual([]);
+				expect(result.distance).toBe(`50`);
+				expect(result.extendedFromDistance).toBeNull();
+			});
+
+			it("pins inside the widened radius when the selected radius is empty", async () => {
+				await insertEvent({ name: "Far Pick", latitude: 53.24, editorsPick: radiusPick });
+
+				const result = await fetchPinned({});
+
+				expect(result.distance).toBe(`100`);
+				expect(result.extendedFromDistance).toBe(`50`);
+				expect(result.pinned).toEqual([`Far Pick`]);
 			});
 		});
 

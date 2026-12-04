@@ -4791,3 +4791,11 @@ msgstr ""
 #: src/lib/components/EditorsPickAdmin.svelte
 msgid "<0/> Oben in der Suche anpinnen"
 msgstr ""
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Wähle mindestens eine Regel: Suchradius, Kategorie oder Suchbegriff."
+msgstr ""
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Das Ende darf nicht vor dem Start liegen."
+msgstr ""

@@ -78,6 +78,9 @@ export async function upsertEvents(db: DB, events: InsertEvent[]) {
 					`sourceOrigins`,
 					`source`,
 					`sourceUrl`,
+					// Admin-only fields; scrapes and messengers never send them.
+					`spotlight`,
+					`editorsPick`,
 				]),
 				// Unlisting is sticky so Jev's not-conscious verdict survives rescrapes.
 				listed: sql`${s.events.listed} and excluded.listed`,

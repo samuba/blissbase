@@ -53,7 +53,7 @@
 
 	// Always initialize from server data during SSR to prevent state pollution
 	// On client, only initialize if store is empty (preserves navigation state)
-	if (!browser || !eventsStore.events?.length) {
+	if (!browser || !eventsStore.hasEvents) {
 		console.log("Initializing events store from server data");
 		// svelte-ignore state_referenced_locally
 		const d = data;

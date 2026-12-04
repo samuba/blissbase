@@ -93,18 +93,24 @@ export async function fetchEvents(params: LoadEventsParams) {
  * (or the first larger step with any events) via a single `LIMIT 15` distance probe, then
  * run one query for that radius. Returns the widened radius in `pagination.distance` and
  * records the empty starting radius in `pagination.extendedFromDistance`.
- * Editor's picks are selected against that final radius.
+ * Editor's picks pinned inside the selected radius count as results, so the radius never widens past them.
  */
 export async function fetchEventsWithRadiusFallback(params: LoadEventsParams) {
 	const context = await buildEventQueryContext(params);
-	const result = await fetchOrganicEventsWithRadiusFallback(context);
-	const pinnedEvents = await fetchEditorsPicks({ context, distance: result.pagination.distance });
-	return { ...result, pinnedEvents };
+	const pinnedInRadius = await fetchEditorsPicks({ context, distance: context.distance });
+	const result = await fetchOrganicEventsWithRadiusFallback({ context, allowWiden: !pinnedInRadius.length });
+	if (!result.pagination.extendedFromDistance) return { ...result, pinnedEvents: pinnedInRadius };
+
+	return { ...result, pinnedEvents: await fetchEditorsPicks({ context, distance: result.pagination.distance }) };
 }
 
-async function fetchOrganicEventsWithRadiusFallback(context: Awaited<ReturnType<typeof buildEventQueryContext>>) {
+async function fetchOrganicEventsWithRadiusFallback(args: {
+	context: Awaited<ReturnType<typeof buildEventQueryContext>>;
+	allowWiden: boolean;
+}) {
+	const { context, allowWiden } = args;
 	const canWiden =
-		context.page === 1 && Boolean(context.distance) && Boolean(context.geocodedCoords) && context.attendanceMode !== `online`;
+		allowWiden && context.page === 1 && Boolean(context.distance) && Boolean(context.geocodedCoords) && context.attendanceMode !== `online`;
 
 	const primary = await executeEventsQuery({ context, distance: context.distance, resolveCityName: !canWiden });
 

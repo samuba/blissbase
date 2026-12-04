@@ -78,6 +78,9 @@ export const events = pgTable(
 			.where(sql`${t.endAt} is not null`),
 		index("events_source_idx").on(t.source),
 		index("events_author_id_idx").on(t.authorId),
+		index("events_editors_pick_start_at_idx")
+			.on(t.startAt)
+			.where(sql`${t.editorsPick} is not null`),
 	],
 );
 

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { getEditorsPick, saveEditorsPick } from "#lib/rpc/admin.remote.ts";
 	import { eventCategories } from "#lib/eventCategories.ts";
-	import { EDITORS_PICK_DEFAULT_BADGE, type EditorsPick } from "#lib/editorsPick.ts";
+	import { EDITORS_PICK_DEFAULT_BADGE, editorsPickProblem, type EditorsPick } from "#lib/editorsPick.ts";
+	import { eventsStore } from "#lib/eventsStore.svelte.ts";
 
 	const { eventId, pick }: { eventId: number; pick: EditorsPick | null } = $props();
 
@@ -11,34 +12,37 @@
 		startsAt: toDateTimeLocal(pick?.startsAt),
 		endsAt: toDateTimeLocal(pick?.endsAt),
 		radius: pick?.radius ?? true,
-		categorySlugs: pick?.categorySlugs ?? [],
+		categorySlugs: [...(pick?.categorySlugs ?? [])],
 		keywords: pick?.keywords.join(`, `) ?? ``,
 		badgeDe: pick?.badgeDe ?? ``,
 		badgeEn: pick?.badgeEn ?? ``,
 	});
 	let saveState = $state<`idle` | `saved` | `failed`>(`idle`);
 
+	const nextPick: EditorsPick | null = $derived(
+		form.enabled
+			? {
+					startsAt: toIso(form.startsAt),
+					endsAt: toIso(form.endsAt),
+					radius: form.radius,
+					categorySlugs: form.categorySlugs,
+					keywords: form.keywords
+						.split(`,`)
+						.map((keyword) => keyword.trim())
+						.filter(Boolean),
+					badgeDe: form.badgeDe.trim() || null,
+					badgeEn: form.badgeEn.trim() || null,
+				}
+			: null,
+	);
+	const problem = $derived(nextPick && editorsPickProblem(nextPick));
+
 	async function save() {
 		saveState = `idle`;
 		try {
-			await saveEditorsPick({
-				eventId,
-				editorsPick: form.enabled
-					? {
-							startsAt: toIso(form.startsAt),
-							endsAt: toIso(form.endsAt),
-							radius: form.radius,
-							categorySlugs: form.categorySlugs,
-							keywords: form.keywords
-								.split(`,`)
-								.map((keyword) => keyword.trim())
-								.filter(Boolean),
-							badgeDe: form.badgeDe.trim() || null,
-							badgeEn: form.badgeEn.trim() || null,
-						}
-					: null,
-			}).updates(getEditorsPick({ eventId }));
+			await saveEditorsPick({ eventId, editorsPick: nextPick }).updates(getEditorsPick({ eventId }));
 			saveState = `saved`;
+			if (eventsStore.hasEvents) eventsStore.refresh().catch(console.error);
 		} catch (error) {
 			console.error(error);
 			saveState = `failed`;
@@ -117,8 +121,22 @@
 		</div>
 	{/if}
 
+	{#if problem === `no-rules`}
+		<p class="text-warning text-sm" data-testid="editors-pick-problem">
+			Wähle mindestens eine Regel: Suchradius, Kategorie oder Suchbegriff.
+		</p>
+	{:else if problem === `ends-before-start`}
+		<p class="text-warning text-sm" data-testid="editors-pick-problem">Das Ende darf nicht vor dem Start liegen.</p>
+	{/if}
+
 	<div class="mt-3 flex items-center gap-3">
-		<button type="button" class="btn btn-sm" onclick={save} disabled={saveEditorsPick.pending > 0} data-testid="editors-pick-save">
+		<button
+			type="button"
+			class="btn btn-sm"
+			onclick={save}
+			disabled={saveEditorsPick.pending > 0 || Boolean(problem)}
+			data-testid="editors-pick-save"
+		>
 			{#if saveEditorsPick.pending}
 				<span class="loading loading-spinner loading-xs"></span>
 			{/if}
