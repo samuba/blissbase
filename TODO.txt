@@ -16,6 +16,9 @@ hubs to add
 - freiburg
 - cologne
 
+sachen abgucken von:
+https://heldby.me/
+
 use this more: restate in your own words what you think my goals are and what the problem i'm trying to solve is
 
 wenn neue tags mit jev sich bewäht haben: knownTagSlugs kann entfernt werden
