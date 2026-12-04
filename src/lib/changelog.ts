@@ -1,6 +1,12 @@
 /** User-facing product changes, newest first. Skip days with nothing to say. */
 export const changelogEntries = [
 	{
+		date: `2026-12-04`,
+		items: [
+			/* @wc-include */ `Eine Datumssuche zeigt nur Events, die an dem Tag oder in dem Zeitraum beginnen.`,
+		],
+	},
+	{
 		date: `2026-12-02`,
 		items: [
 			/* @wc-include */ `Wenn in deinem Radius keine Events sind, erweitert Blissbase die Suche automatisch.`,

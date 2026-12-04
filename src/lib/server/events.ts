@@ -42,7 +42,8 @@ export const eventWith = {
  * Returns events that match ALL of the following conditions:
  *
  * 1. **Date Range**: Events that fall within the specified date range
- *    - Events that start within, end within, or span the range
+ *    - An explicit startDate or endDate matches events whose start falls in that Europe/Berlin calendar range
+ *    - With no dates, the upcoming list also includes events already underway
  *    - Current and future ranges include ongoing events until 30% of their duration has elapsed, capped at 32 hours
  *    - Events without an end time use a default duration of four hours
  *    - Historical ranges return all matching events without elapsed-time restrictions
@@ -195,7 +196,10 @@ async function buildEventQueryContext(params: LoadEventsParams) {
 		gt(s.events.endAt, endDate),
 		isHistoricalRange ? undefined : stillRelevantCondition,
 	);
-	const dateCondition = or(startsInRange, endsInRange, spansRange);
+	// A chosen day or range is about when an event starts. The default upcoming list has no dates
+	// and still includes events that started earlier and are still running.
+	const hasExplicitDateFilter = Boolean(params.startDate || params.endDate);
+	const dateCondition = hasExplicitDateFilter ? startsInRange : or(startsInRange, endsInRange, spansRange);
 	// Already implied by stillRelevantCondition (maxElapsed caps at 32h). Repeated outside the OR so Postgres can bound
 	// the (listed, start_at) index scan; otherwise ORDER BY start_at LIMIT walks every past listed event first.
 	const relevantStartBound = isHistoricalRange ? undefined : gte(s.events.startAt, new Date(relevanceAt.getTime() - 32 * 60 * 60 * 1000));
