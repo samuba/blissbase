@@ -1,0 +1,51 @@
+import * as v from "valibot";
+import { matchesWholeWord, splitSearchWords } from "./common";
+import { eventCategorySlugs } from "./eventCategories";
+
+export const EDITORS_PICK_LIMIT = 3;
+
+export const EDITORS_PICK_DEFAULT_BADGE = { de: `Redaktionstipp`, en: `Editor’s pick` };
+
+export const editorsPickSchema = v.object({
+	startsAt: v.nullable(v.pipe(v.string(), v.isoTimestamp())),
+	endsAt: v.nullable(v.pipe(v.string(), v.isoTimestamp())),
+	radius: v.boolean(),
+	categorySlugs: v.array(v.picklist([...eventCategorySlugs])),
+	keywords: v.array(v.pipe(v.string(), v.trim(), v.nonEmpty())),
+	badgeDe: v.nullable(v.pipe(v.string(), v.trim())),
+	badgeEn: v.nullable(v.pipe(v.string(), v.trim())),
+});
+
+/**
+ * Decides whether an in-radius pick gets pinned for the current search.
+ * Mode A (`radius`) pins when the event matches the search organically, which is always true without a search or category.
+ * Mode B pins when a selected category or a search word hits the pick's targeting, even without an organic match.
+ */
+export function isEditorsPickPinned({
+	pick,
+	now,
+	organicMatch,
+	searchTerm,
+	categorySlugs,
+}: {
+	pick: EditorsPick;
+	now: Date;
+	organicMatch: boolean;
+	searchTerm?: string | null;
+	categorySlugs: string[];
+}) {
+	if (pick.startsAt && new Date(pick.startsAt) > now) return false;
+	if (pick.endsAt && new Date(pick.endsAt) < now) return false;
+	if (pick.radius && organicMatch) return true;
+	if (categorySlugs.some((slug) => pick.categorySlugs.includes(slug))) return true;
+
+	const words = splitSearchWords(searchTerm);
+	return pick.keywords.some((keyword) => words.some((word) => matchesWholeWord(keyword, word)));
+}
+
+export function editorsPickBadge({ pick, locale }: { pick: EditorsPick | null | undefined; locale: `de` | `en` }) {
+	const custom = locale === `en` ? pick?.badgeEn : pick?.badgeDe;
+	return custom?.trim() || EDITORS_PICK_DEFAULT_BADGE[locale];
+}
+
+export type EditorsPick = v.InferOutput<typeof editorsPickSchema>;

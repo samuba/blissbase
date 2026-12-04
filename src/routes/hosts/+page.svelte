@@ -52,6 +52,7 @@
 		language: `de`,
 		authorId: null,
 		spotlight: null,
+		editorsPick: null,
 		author: undefined,
 	};
 </script>

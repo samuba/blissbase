@@ -4531,3 +4531,55 @@ msgstr "Wenn dich interessiert, was sich kürzlich geändert hat oder woran wir 
 #: src/routes/faq/+page.svelte
 msgid "Was hat sich bei Blissbase zuletzt geändert?"
 msgstr "Was hat sich bei Blissbase zuletzt geändert?"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Start (optional)"
+msgstr "Start (optional)"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Ende (optional)"
+msgstr "Ende (optional)"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "tantra, ecstatic dance"
+msgstr "tantra, ecstatic dance"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Anpinnen bei diesen Suchbegriffen (kommagetrennt)"
+msgstr "Anpinnen bei diesen Suchbegriffen (kommagetrennt)"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Badge DE"
+msgstr "Badge DE"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Badge EN"
+msgstr "Badge EN"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "<0/> Anpinnen, wenn das Event im Suchradius liegt"
+msgstr "<0/> Anpinnen, wenn das Event im Suchradius liegt"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Anpinnen bei diesen Kategorien"
+msgstr "Anpinnen bei diesen Kategorien"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Gespeichert"
+msgstr "Gespeichert"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Speichern fehlgeschlagen"
+msgstr "Speichern fehlgeschlagen"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "<0/> Speichern"
+msgstr "<0/> Speichern"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "<0/> Editor’s Pick"
+msgstr "<0/> Editor’s Pick"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "<0/> Oben in der Suche anpinnen"
+msgstr "<0/> Oben in der Suche anpinnen"

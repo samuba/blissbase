@@ -8,6 +8,7 @@ import {
 	attendanceModesForFilter,
 } from "./events";
 import { generateSlug } from "#lib/common.ts";
+import type { EditorsPick } from "#lib/editorsPick.ts";
 import { db, s } from "./db";
 import { eq } from "drizzle-orm";
 
@@ -2010,6 +2011,93 @@ describe("Events Module - Happy Flow Tests", () => {
 				// This is a limitation of the test setup - distance sorting works in production
 				expect(result.events[0].name).toBe("Far Event");
 				expect(result.events[1].name).toBe("Close Event");
+			});
+		});
+
+		describe("Editor's picks", () => {
+			const berlin = { lat: 52.52, lng: 13.405 };
+			const radiusPick = {
+				startsAt: null,
+				endsAt: null,
+				radius: true,
+				categorySlugs: [],
+				keywords: [],
+				badgeDe: null,
+				badgeEn: null,
+			} satisfies EditorsPick;
+
+			async function insertEvent({
+				name,
+				editorsPick,
+				minutesFromNow = 0,
+				...overrides
+			}: { name: string; editorsPick?: EditorsPick; minutesFromNow?: number } & Record<string, unknown>) {
+				const [event] = await upsertEvents([
+					createTestEvent({
+						name,
+						slug: ``,
+						sourceUrl: `https://example.com/${encodeURIComponent(name)}`,
+						startAt: new Date(Date.now() + 24 * 60 * 60 * 1000 + minutesFromNow * 60_000),
+						endAt: null,
+						...overrides,
+					}),
+				]);
+				if (editorsPick) await db.update(s.events).set({ editorsPick }).where(eq(s.events.id, event.id));
+			}
+
+			async function fetchPinned(params: Parameters<typeof fetchEventsWithRadiusFallback>[0]) {
+				const result = prepareEventsResultForUi(await fetchEventsWithRadiusFallback({ ...berlin, distance: `50`, ...params }));
+				return { pinned: result.pinnedEvents.map((event) => event.name), organic: result.events.map((event) => event.name) };
+			}
+
+			it("pins an in-radius pick and leaves the organic list untouched", async () => {
+				await insertEvent({ name: "Pick", editorsPick: radiusPick });
+				await insertEvent({ name: "Normal", minutesFromNow: 1 });
+
+				const result = await fetchPinned({});
+
+				expect(result.pinned).toEqual([`Pick`]);
+				expect(result.organic).toEqual([`Pick`, `Normal`]);
+			});
+
+			it("pins only inside the active radius and never without one", async () => {
+				await insertEvent({ name: "Far Pick", latitude: 53.65, editorsPick: { ...radiusPick, keywords: [`circle`] } });
+				await insertEvent({ name: "Near Normal" });
+
+				expect((await fetchPinned({})).pinned).toEqual([]);
+				expect((await fetchPinned({ searchTerm: `circle` })).pinned).toEqual([]);
+				expect((await fetchPinned({ distance: `150` })).pinned).toEqual([`Far Pick`]);
+
+				const withoutRadius = await fetchPinned({ lat: null, lng: null, distance: null });
+				expect(withoutRadius.pinned).toEqual([]);
+				expect(withoutRadius.organic).toContain(`Far Pick`);
+			});
+
+			it("caps pins at 3 in organic order and only returns them on page 1", async () => {
+				for (const index of [3, 1, 4, 2]) {
+					await insertEvent({ name: `Pick ${index}`, minutesFromNow: index, editorsPick: radiusPick });
+				}
+
+				expect((await fetchPinned({})).pinned).toEqual([`Pick 1`, `Pick 2`, `Pick 3`]);
+				expect((await fetchPinned({ page: 2, limit: 2 })).pinned).toEqual([]);
+			});
+
+			it("needs an organic match for radius picks but not for keyword or category targeting", async () => {
+				await insertEvent({ name: "Breathwork Session", editorsPick: radiusPick });
+				await insertEvent({
+					name: "Evening Circle",
+					minutesFromNow: 1,
+					editorsPick: { ...radiusPick, radius: false, keywords: [`tantra`], categorySlugs: [`dance`] },
+				});
+
+				expect((await fetchPinned({})).pinned).toEqual([`Breathwork Session`]);
+				expect((await fetchPinned({ searchTerm: `breathwork` })).pinned).toEqual([`Breathwork Session`]);
+
+				const tantra = await fetchPinned({ searchTerm: `tantra` });
+				expect(tantra.pinned).toEqual([`Evening Circle`]);
+				expect(tantra.organic).toEqual([]);
+
+				expect((await fetchPinned({ categorySlugs: [`dance`] })).pinned).toEqual([`Evening Circle`]);
 			});
 		});
 

@@ -18,6 +18,7 @@ import type { PublicProfileSocialLinks } from "#lib/rpc/profile.common.ts";
 import { eventStructureSlugs } from "#lib/eventCategories.ts";
 import { OFFERING_FORMATS } from "#lib/rpc/offerings.common.ts";
 import type { EventSourceOrigin } from "./eventSourceOrigins";
+import type { EditorsPick } from "#lib/editorsPick.ts";
 
 export const eventAttendanceModeEnum = pgEnum("attendance_mode", ["online", "offline", "offline+online"]);
 export type AttendanceMode = (typeof eventAttendanceModeEnum.enumValues)[number];
@@ -66,6 +67,7 @@ export const events = pgTable(
 		language: text(),
 		authorId: uuid().references(() => profiles.id, { onDelete: "cascade" }),
 		spotlight: text(),
+		editorsPick: jsonb().$type<EditorsPick>(),
 	},
 	(t) => [
 		// fetchEvents always equality-filters listed, then ranges on start_at or end_at.

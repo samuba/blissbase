@@ -8,14 +8,17 @@
 	import { localeStore } from "../../locales/localeStore.svelte";
 	import { showEventDetailsDialog } from "../../routes/EventDetailsDialog.svelte";
 	import { labelsForTagSlugs } from "#lib/eventCategories.ts";
+	import { editorsPickBadge } from "#lib/editorsPick.ts";
 
 	const {
 		event,
+		pinned = false,
 		class: className,
 		onAddFavorite,
 		onRemoveFavorite,
 	}: {
 		event: UiEvent;
+		pinned?: boolean;
 		class?: string;
 		onAddFavorite?: (eventId: number) => void | undefined;
 		onRemoveFavorite?: (eventId: number) => void | undefined;
@@ -23,6 +26,7 @@
 
 	let imageLoadError = $state(false);
 	const imageUrl = $derived(event.imageUrls?.[0]);
+	const hasHeader = $derived(pinned || Boolean(event.spotlight));
 
 	const isPast = $derived((event.endAt ?? addHours(event.startAt, 4)) < now.value);
 	const isOngoing = $derived(event.startAt < now.value && (event.endAt ?? addHours(event.startAt, 4) > now.value));
@@ -187,15 +191,25 @@
 	<article
 		class={[
 			`card bg-base-100 fade-out-0 flex w-full flex-col rounded-lg transition-all hover:-translate-y-1 sm:h-full`,
-			event.spotlight
-				? [`ring-primary/60 ring-1`, `shadow-[0_0_30px_color-mix(in_oklab,var(--color-primary)_40%,transparent)]`]
-				: `shadow-sm hover:shadow-md`,
+			pinned
+				? [`ring-primary ring-2`, `shadow-[0_0_40px_color-mix(in_oklab,var(--color-primary)_70%,transparent)]`]
+				: event.spotlight
+					? [`ring-primary/60 ring-1`, `shadow-[0_0_30px_color-mix(in_oklab,var(--color-primary)_40%,transparent)]`]
+					: `shadow-sm hover:shadow-md`,
 			className,
 		]}
 		data-event-id={event.id}
 		data-testid="event-card"
 	>
-		{#if event.spotlight}
+		{#if pinned}
+			<div
+				class="from-primary text-primary-content to-primary flex w-full items-center justify-center gap-1.5 rounded-t-lg bg-linear-to-r via-yellow-200 px-3 py-1.5 text-[0.65rem] font-bold tracking-wider uppercase"
+				data-testid="editors-pick-badge"
+			>
+				<i class="icon-[ph--star-fill] size-3.5"></i>
+				{editorsPickBadge({ pick: event.editorsPick, locale: localeStore.locale })}
+			</div>
+		{:else if event.spotlight}
 			<div
 				class="bg-primary/60 text-primary-content w-full rounded-t-lg px-3 py-1.5 text-center text-[0.65rem] font-semibold tracking-wider uppercase"
 			>
@@ -206,7 +220,7 @@
 			<div
 				class={[
 					`from-base-200/50 to-base-300 relative min-w-32 bg-gradient-to-br bg-cover bg-center sm:w-42 sm:shrink-0 sm:overflow-hidden sm:rounded-tr-none sm:rounded-bl-lg`,
-					event.spotlight ? `rounded-t-none sm:rounded-tl-none` : `rounded-t-lg sm:rounded-tl-lg`,
+					hasHeader ? `rounded-t-none sm:rounded-tl-none` : `rounded-t-lg sm:rounded-tl-lg`,
 				]}
 				data-event-image-column
 			>
@@ -216,14 +230,14 @@
 					<div
 						class={[
 							`h-full w-full bg-cover bg-center sm:absolute sm:inset-0`,
-							event.spotlight ? `rounded-t-none sm:rounded-tl-none` : `rounded-t-lg sm:rounded-tl-lg`,
+							hasHeader ? `rounded-t-none sm:rounded-tl-none` : `rounded-t-lg sm:rounded-tl-lg`,
 						]}
 						style="background-image: url({imageUrl})"
 					>
 						<figure
 							class={[
 								`flex h-full w-full items-center justify-center overflow-hidden backdrop-blur-md backdrop-brightness-85 sm:rounded-tr-none sm:rounded-bl-lg`,
-								event.spotlight ? `rounded-t-none sm:rounded-tl-none` : `rounded-t-lg sm:rounded-tl-lg`,
+								hasHeader ? `rounded-t-none sm:rounded-tl-none` : `rounded-t-lg sm:rounded-tl-lg`,
 							]}
 						>
 							<img
@@ -240,7 +254,7 @@
 						seed={event.name}
 						class={[
 							`h-full max-h-38 sm:absolute sm:inset-0 sm:max-h-none sm:scale-170 sm:rounded-tr-none sm:rounded-bl-lg`,
-							event.spotlight ? `rounded-t-none sm:rounded-tl-none` : `rounded-t-lg sm:rounded-tl-lg`,
+							hasHeader ? `rounded-t-none sm:rounded-tl-none` : `rounded-t-lg sm:rounded-tl-lg`,
 						]}
 					/>
 				{/if}
