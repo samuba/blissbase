@@ -181,12 +181,12 @@
 					{/if}
 
 					<div class="grid gap-4 min-[920px]:grid-cols-2">
+						{@render createEventCta()}
 						{#each visiblePinnedEvents as event (event.id)}
 							<div class="h-full min-w-0">
 								<EventCard {event} pinned />
 							</div>
 						{/each}
-						{@render createEventCta()}
 						{#each listingItems as item (item.kind === `event` ? item.event.id : item.section)}
 							{#if item.kind === `divider`}
 								<h2
