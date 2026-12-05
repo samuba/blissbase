@@ -445,7 +445,7 @@ async function findFallbackDistance(args: { context: Awaited<ReturnType<typeof b
 }
 
 /**
- * Up to {@link EDITORS_PICK_LIMIT} editor's picks inside the active radius, in organic sort order.
+ * Up to {@link EDITORS_PICK_LIMIT} editor's picks matching the active search (and radius, when a location is set), in organic sort order.
  * Page 1 only: the client keeps them across load-more and hides them from the organic list.
  */
 async function fetchEditorsPicks(args: {
@@ -454,10 +454,11 @@ async function fetchEditorsPicks(args: {
 }) {
 	const { context, distance } = args;
 	const { geocodedCoords } = context;
-	if (context.page !== 1 || !geocodedCoords || !distance) return [];
+	if (context.page !== 1) return [];
 
+	const radiusCondition = geocodedCoords && distance ? withinRadius(geocodedCoords, distance) : undefined;
 	const candidates = await db.query.events.findMany({
-		where: and(...context.scopeConditions.filter(Boolean), eq(s.events.editorsPick, true), withinRadius(geocodedCoords, distance)),
+		where: and(...context.scopeConditions.filter(Boolean), eq(s.events.editorsPick, true), radiusCondition),
 		orderBy: context.orderByClause,
 		with: eventWith,
 		extras: {

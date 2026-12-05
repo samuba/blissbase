@@ -2089,7 +2089,7 @@ describe("Events Module - Happy Flow Tests", () => {
 				expect(result.organic).toEqual([`Pick`, `Normal`]);
 			});
 
-			it("pins only inside the active radius and never without one", async () => {
+			it("pins only inside the active radius, and still pins when no location is set", async () => {
 				await insertEvent({ name: "Far Pick", latitude: 53.65, editorsPick: { ...radiusPick, keywords: [`circle`] } });
 				await insertEvent({ name: "Near Normal" });
 
@@ -2097,9 +2097,11 @@ describe("Events Module - Happy Flow Tests", () => {
 				expect((await fetchPinned({ searchTerm: `circle` })).pinned).toEqual([]);
 				expect((await fetchPinned({ distance: `150` })).pinned).toEqual([`Far Pick`]);
 
-				const withoutRadius = await fetchPinned({ lat: null, lng: null, distance: null });
-				expect(withoutRadius.pinned).toEqual([]);
-				expect(withoutRadius.organic).toContain(`Far Pick`);
+				const withoutLocation = await fetchPinned({ lat: null, lng: null, distance: null });
+				expect(withoutLocation.pinned).toEqual([`Far Pick`]);
+
+				const withoutLocationKeyword = await fetchPinned({ lat: null, lng: null, distance: null, searchTerm: `circle` });
+				expect(withoutLocationKeyword.pinned).toEqual([`Far Pick`]);
 			});
 
 			it("caps pins at 3 in organic order and only returns them on page 1", async () => {
