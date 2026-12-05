@@ -3,6 +3,7 @@
 	import { eventCategories } from "#lib/eventCategories.ts";
 	import { EDITORS_PICK_DEFAULT_BADGE, editorsPickProblem, type EditorsPick } from "#lib/editorsPick.ts";
 	import { eventsStore } from "#lib/eventsStore.svelte.ts";
+	import { localeStore } from "../../locales/localeStore.svelte";
 
 	const { eventId, pick }: { eventId: number; pick: EditorsPick | null } = $props();
 
@@ -33,6 +34,15 @@
 			: null,
 	);
 	const problem = $derived(nextPick && editorsPickProblem(nextPick));
+	const selectedCategoryLabels = $derived(
+		eventCategories
+			.filter((category) => categorySlugs.includes(category.slug))
+			.map((category) => category.label)
+			.join(`, `),
+	);
+	const formattedKeywords = $derived(nextPick?.keywords.map((keyword) => `„${keyword}“`).join(`, `) ?? ``);
+	const formattedStart = $derived(nextPick?.startsAt ? formatDateTime(nextPick.startsAt) : ``);
+	const formattedEnd = $derived(nextPick?.endsAt ? formatDateTime(nextPick.endsAt) : ``);
 
 	async function save() {
 		saveState = `idle`;
@@ -54,6 +64,13 @@
 
 	function toIso(dateTimeLocal: string) {
 		return dateTimeLocal ? new Date(dateTimeLocal).toISOString() : null;
+	}
+
+	function formatDateTime(iso: string) {
+		return new Date(iso).toLocaleString(localeStore.locale === `en` ? `en-GB` : `de-DE`, {
+			dateStyle: `medium`,
+			timeStyle: `short`,
+		});
 	}
 </script>
 
@@ -124,6 +141,37 @@
 		</p>
 	{:else if problem === `ends-before-start`}
 		<p class="text-warning text-sm" data-testid="editors-pick-problem">Das Ende darf nicht vor dem Start liegen.</p>
+	{:else if !enabled}
+		<p class="text-base-content/70 mt-2 text-sm" data-testid="editors-pick-summary">Wird nicht oben angepinnt.</p>
+	{:else}
+		<p class="text-base-content/70 mt-2 text-sm" data-testid="editors-pick-summary">
+			{#if radius && selectedCategoryLabels && formattedKeywords}
+				Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt oder nach
+				{selectedCategoryLabels} bzw. {formattedKeywords} gesucht wird.
+			{:else if radius && selectedCategoryLabels}
+				Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt oder nach
+				{selectedCategoryLabels} gesucht wird.
+			{:else if radius && formattedKeywords}
+				Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt oder nach
+				{formattedKeywords} gesucht wird.
+			{:else if radius}
+				Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt.
+			{:else if selectedCategoryLabels && formattedKeywords}
+				Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn nach {selectedCategoryLabels} oder {formattedKeywords}
+				gesucht wird.
+			{:else if selectedCategoryLabels}
+				Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn nach {selectedCategoryLabels} gesucht wird.
+			{:else if formattedKeywords}
+				Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn nach {formattedKeywords} gesucht wird.
+			{/if}
+			{#if formattedStart && formattedEnd}
+				Aktiv vom {formattedStart} bis {formattedEnd}.
+			{:else if formattedStart}
+				Aktiv ab {formattedStart}.
+			{:else if formattedEnd}
+				Aktiv bis {formattedEnd}.
+			{/if}
+		</p>
 	{/if}
 
 	<div class="mt-3 flex items-center gap-3">

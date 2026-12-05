@@ -4591,3 +4591,50 @@ msgstr "Wähle mindestens eine Regel: Suchradius, Kategorie oder Suchbegriff."
 #: src/lib/components/EditorsPickAdmin.svelte
 msgid "Das Ende darf nicht vor dem Start liegen."
 msgstr "Das Ende darf nicht vor dem Start liegen."
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Wird nicht oben angepinnt."
+msgstr "Wird nicht oben angepinnt."
+
+#. 0: selectedCategoryLabels; 1: formattedKeywords
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt oder nach {0} bzw. {1} gesucht wird."
+msgstr "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt oder nach {0} bzw. {1} gesucht wird."
+
+#. 0: selectedCategoryLabels
+#. 0: formattedKeywords
+#: src/lib/components/EditorsPickAdmin.svelte
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt oder nach {0} gesucht wird."
+msgstr "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt oder nach {0} gesucht wird."
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt."
+msgstr "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt."
+
+#. 0: selectedCategoryLabels; 1: formattedKeywords
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn nach {0} oder {1} gesucht wird."
+msgstr "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn nach {0} oder {1} gesucht wird."
+
+#. 0: selectedCategoryLabels
+#. 0: formattedKeywords
+#: src/lib/components/EditorsPickAdmin.svelte
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn nach {0} gesucht wird."
+msgstr "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn nach {0} gesucht wird."
+
+#. 0: formattedStart; 1: formattedEnd
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Aktiv vom {0} bis {1}."
+msgstr "Aktiv vom {0} bis {1}."
+
+#. 0: formattedStart
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Aktiv ab {0}."
+msgstr "Aktiv ab {0}."
+
+#. 0: formattedEnd
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Aktiv bis {0}."
+msgstr "Aktiv bis {0}."
