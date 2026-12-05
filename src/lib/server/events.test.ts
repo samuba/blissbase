@@ -8,7 +8,7 @@ import {
 	attendanceModesForFilter,
 } from "./events";
 import { generateSlug } from "#lib/common.ts";
-import type { EditorsPick } from "#lib/editorsPick.ts";
+import { editorsPickFromColumns, editorsPickToColumns, type EditorsPick } from "#lib/editorsPick.ts";
 import { db, s } from "./db";
 import { eq } from "drizzle-orm";
 
@@ -379,21 +379,24 @@ describe("Events Module - Happy Flow Tests", () => {
 		it("should keep admin-set editorsPick and spotlight on conflicting upserts", async () => {
 			const event = { name: "Rescraped Pick", startAt: new Date("2024-12-24T19:00:00Z"), endAt: new Date("2024-12-24T22:00:00Z"), slug: "" };
 			const editorsPick = {
-				startsAt: null,
-				endsAt: null,
+				startsAt: `2024-12-20T00:00:00.000Z`,
+				endsAt: `2024-12-30T00:00:00.000Z`,
 				radius: true,
 				categorySlugs: [`dance`],
 				keywords: [`tantra`],
 				badgeDe: `Unser Tipp`,
-				badgeEn: null,
+				badgeEn: `Our tip`,
 			} satisfies EditorsPick;
 
 			const [inserted] = await upsertEvents([createTestEvent(event)]);
-			await db.update(s.events).set({ editorsPick, spotlight: `promo` }).where(eq(s.events.id, inserted.id));
+			await db
+				.update(s.events)
+				.set({ ...editorsPickToColumns(editorsPick), spotlight: `promo` })
+				.where(eq(s.events.id, inserted.id));
 
 			const [rescraped] = await upsertEvents([createTestEvent({ ...event, description: `Updated by scraper` })]);
 			expect(rescraped.description).toBe(`Updated by scraper`);
-			expect(rescraped.editorsPick).toEqual(editorsPick);
+			expect(editorsPickFromColumns(rescraped)).toEqual(editorsPick);
 			expect(rescraped.spotlight).toBe(`promo`);
 		});
 
@@ -2063,7 +2066,7 @@ describe("Events Module - Happy Flow Tests", () => {
 						...overrides,
 					}),
 				]);
-				if (editorsPick) await db.update(s.events).set({ editorsPick }).where(eq(s.events.id, event.id));
+				if (editorsPick) await db.update(s.events).set(editorsPickToColumns(editorsPick)).where(eq(s.events.id, event.id));
 			}
 
 			async function fetchPinned(params: Parameters<typeof fetchEventsWithRadiusFallback>[0]) {

@@ -52,7 +52,14 @@
 		language: `de`,
 		authorId: null,
 		spotlight: null,
-		editorsPick: null,
+		editorsPick: false,
+		editorsPickStartsAt: null,
+		editorsPickEndsAt: null,
+		editorsPickRadius: false,
+		editorsPickCategorySlugs: [],
+		editorsPickKeywords: [],
+		editorsPickBadgeDe: null,
+		editorsPickBadgeEn: null,
 		author: undefined,
 	};
 </script>

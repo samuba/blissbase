@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import * as v from "valibot";
-import { editorsPickBadge, editorsPickProblem, editorsPickSchema, isEditorsPickPinned, type EditorsPick } from "./editorsPick";
+import {
+	editorsPickBadge,
+	editorsPickFromColumns,
+	editorsPickProblem,
+	editorsPickSchema,
+	editorsPickToColumns,
+	isEditorsPickPinned,
+	type EditorsPick,
+} from "./editorsPick";
 
 const now = new Date(`2026-12-04T12:00:00Z`);
 const noTargeting = {
@@ -89,13 +97,29 @@ describe(`editorsPickSchema`, () => {
 
 describe(`editorsPickBadge`, () => {
 	it(`falls back to the default per locale`, () => {
-		expect(editorsPickBadge({ pick: null, locale: `de` })).toBe(`Redaktionstipp`);
-		expect(editorsPickBadge({ pick: { ...noTargeting, badgeEn: `  ` }, locale: `en` })).toBe(`Editor’s pick`);
+		expect(editorsPickBadge({ locale: `de` })).toBe(`Redaktionstipp`);
+		expect(editorsPickBadge({ badgeEn: `  `, locale: `en` })).toBe(`Editor’s pick`);
 	});
 
 	it(`uses the custom text for the locale`, () => {
-		const pick = { ...noTargeting, badgeDe: `Unser Tipp`, badgeEn: `Our tip` };
-		expect(editorsPickBadge({ pick, locale: `de` })).toBe(`Unser Tipp`);
-		expect(editorsPickBadge({ pick, locale: `en` })).toBe(`Our tip`);
+		expect(editorsPickBadge({ badgeDe: `Unser Tipp`, badgeEn: `Our tip`, locale: `de` })).toBe(`Unser Tipp`);
+		expect(editorsPickBadge({ badgeDe: `Unser Tipp`, badgeEn: `Our tip`, locale: `en` })).toBe(`Our tip`);
+	});
+});
+
+describe(`editorsPick columns mapping`, () => {
+	it(`round-trips a pick and clears all columns when disabled`, () => {
+		const pick = {
+			startsAt: `2026-12-01T10:00:00.000Z`,
+			endsAt: `2026-12-10T18:00:00.000Z`,
+			radius: true,
+			categorySlugs: [`dance`],
+			keywords: [`tantra`],
+			badgeDe: `Unser Tipp`,
+			badgeEn: `Our tip`,
+		} satisfies EditorsPick;
+
+		expect(editorsPickFromColumns(editorsPickToColumns(pick))).toEqual(pick);
+		expect(editorsPickFromColumns(editorsPickToColumns(null))).toBeNull();
 	});
 });

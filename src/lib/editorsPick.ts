@@ -28,6 +28,32 @@ export function editorsPickProblem(pick: EditorsPick) {
 	return null;
 }
 
+export function editorsPickFromColumns(row: EditorsPickColumns): EditorsPick | null {
+	if (!row.editorsPick) return null;
+	return {
+		startsAt: row.editorsPickStartsAt ? new Date(row.editorsPickStartsAt).toISOString() : null,
+		endsAt: row.editorsPickEndsAt ? new Date(row.editorsPickEndsAt).toISOString() : null,
+		radius: row.editorsPickRadius,
+		categorySlugs: row.editorsPickCategorySlugs,
+		keywords: row.editorsPickKeywords,
+		badgeDe: row.editorsPickBadgeDe,
+		badgeEn: row.editorsPickBadgeEn,
+	};
+}
+
+export function editorsPickToColumns(pick: EditorsPick | null) {
+	return {
+		editorsPick: Boolean(pick),
+		editorsPickStartsAt: pick?.startsAt ? new Date(pick.startsAt) : null,
+		editorsPickEndsAt: pick?.endsAt ? new Date(pick.endsAt) : null,
+		editorsPickRadius: pick?.radius ?? false,
+		editorsPickCategorySlugs: pick?.categorySlugs ?? [],
+		editorsPickKeywords: pick?.keywords ?? [],
+		editorsPickBadgeDe: pick?.badgeDe ?? null,
+		editorsPickBadgeEn: pick?.badgeEn ?? null,
+	};
+}
+
 /**
  * Decides whether an in-radius pick gets pinned for the current search.
  * Mode A (`radius`) pins when the event matches the search organically, which is always true without a search or category.
@@ -56,9 +82,20 @@ export function isEditorsPickPinned({
 	return pick.keywords.some((keyword) => words.some((word) => matchesWholeWord(keyword, word) || matchesWholeWord(word, keyword)));
 }
 
-export function editorsPickBadge({ pick, locale }: { pick: EditorsPick | null | undefined; locale: `de` | `en` }) {
-	const custom = locale === `en` ? pick?.badgeEn : pick?.badgeDe;
+export function editorsPickBadge({ badgeDe, badgeEn, locale }: { badgeDe?: string | null; badgeEn?: string | null; locale: `de` | `en` }) {
+	const custom = locale === `en` ? badgeEn : badgeDe;
 	return custom?.trim() || EDITORS_PICK_DEFAULT_BADGE[locale];
 }
 
 export type EditorsPick = v.InferOutput<typeof editorsPickFieldsSchema>;
+
+export type EditorsPickColumns = {
+	editorsPick: boolean;
+	editorsPickStartsAt: Date | string | null;
+	editorsPickEndsAt: Date | string | null;
+	editorsPickRadius: boolean;
+	editorsPickCategorySlugs: string[];
+	editorsPickKeywords: string[];
+	editorsPickBadgeDe: string | null;
+	editorsPickBadgeEn: string | null;
+};

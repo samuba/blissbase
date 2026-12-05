@@ -8,7 +8,7 @@ import type { InsertEvent } from "#lib/types.ts";
 import { escapeRegex, splitSearchWords, type Modify } from "#lib/common.ts";
 import { resolveEventSourceFilter } from "#lib/commonWithScripts.ts";
 import { isProperDisplayName } from "#lib/displayName.ts";
-import { EDITORS_PICK_LIMIT, isEditorsPickPinned } from "#lib/editorsPick.ts";
+import { EDITORS_PICK_LIMIT, editorsPickFromColumns, isEditorsPickPinned } from "#lib/editorsPick.ts";
 import * as v from "valibot";
 import {
 	eventCategorySlugs,
@@ -457,7 +457,7 @@ async function fetchEditorsPicks(args: {
 	if (context.page !== 1 || !geocodedCoords || !distance) return [];
 
 	const candidates = await db.query.events.findMany({
-		where: and(...context.scopeConditions.filter(Boolean), isNotNull(s.events.editorsPick), withinRadius(geocodedCoords, distance)),
+		where: and(...context.scopeConditions.filter(Boolean), eq(s.events.editorsPick, true), withinRadius(geocodedCoords, distance)),
 		orderBy: context.orderByClause,
 		with: eventWith,
 		extras: {
@@ -470,7 +470,7 @@ async function fetchEditorsPicks(args: {
 	return candidates
 		.filter((event) =>
 			isEditorsPickPinned({
-				pick: event.editorsPick!,
+				pick: editorsPickFromColumns(event)!,
 				now,
 				organicMatch: event.organicMatch,
 				searchTerm: context.searchTerm,

@@ -3,7 +3,7 @@ import { error } from "@sveltejs/kit";
 import { asc, eq } from "drizzle-orm";
 import * as v from "valibot";
 import { ALL_EVENT_SOURCES_VALUE, loadFiltersFromCookie, saveFiltersToCookie } from "#lib/cookie-utils.ts";
-import { editorsPickSchema } from "#lib/editorsPick.ts";
+import { editorsPickFromColumns, editorsPickSchema, editorsPickToColumns } from "#lib/editorsPick.ts";
 import { parseOfferingsFilterFromUrl } from "#lib/offeringsFilter.ts";
 import { isAdminSession } from "#lib/server/admin.ts";
 import { aiPickEmojisForTitles } from "#lib/server/ai.ts";
@@ -47,9 +47,16 @@ export const getEditorsPick = query(
 			where: eq(s.events.id, eventId),
 			columns: {
 				editorsPick: true,
+				editorsPickStartsAt: true,
+				editorsPickEndsAt: true,
+				editorsPickRadius: true,
+				editorsPickCategorySlugs: true,
+				editorsPickKeywords: true,
+				editorsPickBadgeDe: true,
+				editorsPickBadgeEn: true,
 			},
 		});
-		return event?.editorsPick ?? null;
+		return event ? editorsPickFromColumns(event) : null;
 	},
 );
 
@@ -60,7 +67,7 @@ export const saveEditorsPick = command(
 	}),
 	async ({ eventId, editorsPick }) => {
 		assertAdmin();
-		await db.update(s.events).set({ editorsPick }).where(eq(s.events.id, eventId));
+		await db.update(s.events).set(editorsPickToColumns(editorsPick)).where(eq(s.events.id, eventId));
 	},
 );
 

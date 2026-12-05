@@ -187,7 +187,12 @@
 	}
 </script>
 
-<a href={resolve("/[slug]", { slug: event.slug })} class="block w-full cursor-pointer sm:h-full" data-sveltekit-preload-data="false" onclick={handleClick}>
+<a
+	href={resolve("/[slug]", { slug: event.slug })}
+	class="block w-full cursor-pointer sm:h-full"
+	data-sveltekit-preload-data="false"
+	onclick={handleClick}
+>
 	<article
 		class={[
 			`card bg-base-100 fade-out-0 flex w-full flex-col rounded-lg transition-all hover:-translate-y-1 sm:h-full`,
@@ -207,7 +212,7 @@
 				data-testid="editors-pick-badge"
 			>
 				<i class="icon-[ph--star-fill] size-3.5"></i>
-				{editorsPickBadge({ pick: event.editorsPick, locale: localeStore.locale })}
+				{editorsPickBadge({ badgeDe: event.editorsPickBadgeDe, badgeEn: event.editorsPickBadgeEn, locale: localeStore.locale })}
 			</div>
 		{:else if event.spotlight}
 			<div
@@ -307,7 +312,7 @@
 							<i class="icon-[ph--map-pin] size-4 min-w-4"></i>
 						</div>
 
-						<div class="leading-tight min-w-0">
+						<div class="min-w-0 leading-tight">
 							{#if event.distanceKm}
 								<span class="font-medium">
 									{event.distanceKm} km entfernt
