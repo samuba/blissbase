@@ -1,10 +1,12 @@
 import * as v from "valibot";
 import { matchesWholeWord, splitSearchWords } from "./common";
-import { eventCategorySlugs } from "./eventCategories";
+import { eventCategories, eventCategorySlugs } from "./eventCategories";
 
 export const EDITORS_PICK_LIMIT = 3;
 
 export const EDITORS_PICK_DEFAULT_BADGE = { de: `Redaktionstipp`, en: `Editor’s pick` };
+
+const categoriesBySlug = new Map(eventCategories.map((category) => [category.slug, category]));
 
 const editorsPickFieldsSchema = v.object({
 	startsAt: v.nullable(v.pipe(v.string(), v.isoTimestamp())),
@@ -78,8 +80,24 @@ export function isEditorsPickPinned({
 	if (pick.radius && organicMatch) return true;
 	if (categorySlugs.some((slug) => pick.categorySlugs.includes(slug))) return true;
 
-	const words = splitSearchWords(searchTerm);
-	return pick.keywords.some((keyword) => words.some((word) => matchesWholeWord(keyword, word) || matchesWholeWord(word, keyword)));
+	const targets = [...pick.keywords, ...categoryTerms(pick.categorySlugs)];
+	if (!targets.length) return false;
+
+	const queryTerms = [...splitSearchWords(searchTerm), ...categoryTerms(categorySlugs)];
+	if (!queryTerms.length) return false;
+
+	return targets.some((target) => queryTerms.some((term) => matchesWholeWord(target, term) || matchesWholeWord(term, target)));
+}
+
+function categoryTerms(slugs: string[]) {
+	const terms: string[] = [];
+	for (const slug of slugs) {
+		const category = categoriesBySlug.get(slug);
+		if (!category) continue;
+		terms.push(category.label, slug);
+		if (slug.includes(`-`)) terms.push(slug.replaceAll(`-`, ` `));
+	}
+	return terms;
 }
 
 export function editorsPickBadge({ badgeDe, badgeEn, locale }: { badgeDe?: string | null; badgeEn?: string | null; locale: `de` | `en` }) {

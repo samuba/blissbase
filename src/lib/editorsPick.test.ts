@@ -45,6 +45,20 @@ describe(`isEditorsPickPinned`, () => {
 		expect(pinned({ pick: { categorySlugs: [`dance`] }, categorySlugs: [`yoga`] })).toBe(false);
 	});
 
+	it(`treats category selection and category text search the same`, () => {
+		expect(pinned({ pick: { categorySlugs: [`tantra`] }, searchTerm: `Tantra` })).toBe(true);
+		expect(pinned({ pick: { categorySlugs: [`tantra`] }, searchTerm: `Tantramassage` })).toBe(true);
+		expect(pinned({ pick: { categorySlugs: [`dance`] }, searchTerm: `Tanz` })).toBe(true);
+		expect(pinned({ pick: { categorySlugs: [`dance`] }, searchTerm: `Ecstatic Dance` })).toBe(true);
+		expect(pinned({ pick: { categorySlugs: [`energy-work`] }, searchTerm: `Energiearbeit` })).toBe(true);
+		expect(pinned({ pick: { categorySlugs: [`energy-work`] }, searchTerm: `Energy Work` })).toBe(true);
+		expect(pinned({ pick: { categorySlugs: [`tantra`] }, searchTerm: `Yoga` })).toBe(false);
+
+		expect(pinned({ pick: { keywords: [`Tantra`] }, categorySlugs: [`tantra`] })).toBe(true);
+		expect(pinned({ pick: { keywords: [`Tanz`] }, categorySlugs: [`dance`] })).toBe(true);
+		expect(pinned({ pick: { keywords: [`ecstatic`] }, categorySlugs: [`dance`] })).toBe(false);
+	});
+
 	it(`pins when a search word starts or ends a keyword`, () => {
 		expect(pinned({ pick: { keywords: [`Ecstatic Dance`] }, searchTerm: `ecstatic` })).toBe(true);
 		expect(pinned({ pick: { keywords: [`tantra`] }, searchTerm: `tantra massage` })).toBe(true);

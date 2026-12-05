@@ -2127,6 +2127,8 @@ describe("Events Module - Happy Flow Tests", () => {
 				expect(tantra.organic).toEqual([]);
 
 				expect((await fetchPinned({ categorySlugs: [`dance`] })).pinned).toEqual([`Evening Circle`]);
+				expect((await fetchPinned({ searchTerm: `Tanz` })).pinned).toEqual([`Evening Circle`]);
+				expect((await fetchPinned({ categorySlugs: [`tantra`] })).pinned).toEqual([`Evening Circle`]);
 			});
 
 			it("does not widen the radius past a keyword pick inside it", async () => {
