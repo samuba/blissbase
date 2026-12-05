@@ -94,27 +94,20 @@ export async function fetchEvents(params: LoadEventsParams) {
  * run one query for that radius. Returns the widened radius in `pagination.distance` and
  * records the empty starting radius in `pagination.extendedFromDistance`.
  * Editor's picks pinned inside the selected radius count as results, so the radius never widens past them.
+ * Pin candidates and the primary organic query run in parallel; widen still waits on both.
  */
 export async function fetchEventsWithRadiusFallback(params: LoadEventsParams) {
 	const context = await buildEventQueryContext(params);
-	const pinnedInRadius = await fetchEditorsPicks({ context, distance: context.distance });
-	const result = await fetchOrganicEventsWithRadiusFallback({ context, allowWiden: !pinnedInRadius.length });
-	if (!result.pagination.extendedFromDistance) return { ...result, pinnedEvents: pinnedInRadius };
+	const mayWiden =
+		context.page === 1 && Boolean(context.distance) && Boolean(context.geocodedCoords) && context.attendanceMode !== `online`;
 
-	return { ...result, pinnedEvents: await fetchEditorsPicks({ context, distance: result.pagination.distance }) };
-}
+	const [pinnedInRadius, primary] = await Promise.all([
+		fetchEditorsPicks({ context, distance: context.distance }),
+		executeEventsQuery({ context, distance: context.distance, resolveCityName: !mayWiden }),
+	]);
 
-async function fetchOrganicEventsWithRadiusFallback(args: {
-	context: Awaited<ReturnType<typeof buildEventQueryContext>>;
-	allowWiden: boolean;
-}) {
-	const { context, allowWiden } = args;
-	const canWiden =
-		allowWiden && context.page === 1 && Boolean(context.distance) && Boolean(context.geocodedCoords) && context.attendanceMode !== `online`;
-
-	const primary = await executeEventsQuery({ context, distance: context.distance, resolveCityName: !canWiden });
-
-	if (!canWiden || (primary.pagination.totalEvents ?? 0) > 0) {
+	const allowWiden = mayWiden && !pinnedInRadius.length;
+	if (!allowWiden || (primary.pagination.totalEvents ?? 0) > 0) {
 		const plzCity = primary.pagination.plzCity ?? (await resolveCityNameForContext(context));
 		return {
 			...primary,
@@ -123,6 +116,7 @@ async function fetchOrganicEventsWithRadiusFallback(args: {
 				plzCity,
 				extendedFromDistance: null as string | null,
 			},
+			pinnedEvents: pinnedInRadius,
 		};
 	}
 
@@ -141,10 +135,14 @@ async function fetchOrganicEventsWithRadiusFallback(args: {
 				plzCity,
 				extendedFromDistance: null as string | null,
 			},
+			pinnedEvents: pinnedInRadius,
 		};
 	}
 
-	const widened = await executeEventsQuery({ context, distance: nextDistance, resolveCityName: true });
+	const [pinnedEvents, widened] = await Promise.all([
+		fetchEditorsPicks({ context, distance: nextDistance }),
+		executeEventsQuery({ context, distance: nextDistance, resolveCityName: true }),
+	]);
 	return {
 		...widened,
 		pagination: {
@@ -152,6 +150,7 @@ async function fetchOrganicEventsWithRadiusFallback(args: {
 			distance: nextDistance,
 			extendedFromDistance: selectedDistance as string | null,
 		},
+		pinnedEvents,
 	};
 }
 
