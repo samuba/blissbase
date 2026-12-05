@@ -4,6 +4,147 @@ export const OTHERS_CATEGORY_SLUG = `others`;
 
 export const eventCategories: EventCategory[] = [
 	{
+		slug: `tantra`,
+		get label() {
+			return /* @wc-include */ `Tantra`;
+		},
+		tags: [
+			{
+				slug: `tantra`,
+				get label() {
+					/* @wc-include */ return `Tantra`;
+				},
+				synonyms: [`Tantrisch`, `Tantric`],
+			},
+			{
+				slug: `tantric-dance`,
+				get label() {
+					/* @wc-include */ return `Tantrischer Tanz`;
+				},
+				synonyms: [`Tantric Dance`, `Tantratanz`],
+			},
+			{
+				slug: `conscious-sexuality`,
+				get label() {
+					/* @wc-include */ return `Bewusste Sexualität`;
+				},
+				synonyms: [`Conscious Sexuality`],
+			},
+			{
+				slug: `sacred-sexuality`,
+				get label() {
+					/* @wc-include */ return `Heilige Sexualität`;
+				},
+				synonyms: [`Sacred Sexuality`],
+			},
+			{
+				slug: `transformational-sexuality`,
+				get label() {
+					/* @wc-include */ return `Transformative Sexualität`;
+				},
+				synonyms: [`Transformational Sexuality`],
+			},
+			{
+				slug: `temple`,
+				get label() {
+					/* @wc-include */ return `Tempel`;
+				},
+				synonyms: [`Temple`, `Tempelabend`, `Temple Night`],
+			},
+			{
+				slug: `sensuality`,
+				get label() {
+					/* @wc-include */ return `Sinnlichkeit`;
+				},
+				synonyms: [`Sensuality`, `Lust`],
+			},
+			{
+				slug: `intimacy`,
+				get label() {
+					/* @wc-include */ return `Intimität`;
+				},
+				synonyms: [`Intimacy`],
+			},
+			{
+				slug: `sexuality`,
+				get label() {
+					/* @wc-include */ return `Sexualität`;
+				},
+				synonyms: [`Sexuality`, `Erotic`, `Erotik`, `Sexpositiv`, `Sex-positiv`],
+			},
+			{
+				slug: `shibari`,
+				get label() {
+					/* @wc-include */ return `Shibari`;
+				},
+				synonyms: [`Kinbaku`, `Rope Art`, `Seilkunst`, `Bondage`, `BDSM`],
+			},
+			{
+				slug: `classical-tantra`,
+				get label() {
+					/* @wc-include */ return `Klassisches Tantra`;
+				},
+				synonyms: [`Classical Tantra`],
+			},
+			{
+				slug: `neotantra`,
+				get label() {
+					/* @wc-include */ return `Neotantra`;
+				},
+				synonyms: [`Neo-Tantra`, `Neo Tantra`],
+			},
+			{
+				slug: `sexual-embodiment`,
+				get label() {
+					/* @wc-include */ return `Sexuelles Embodiment`;
+				},
+				synonyms: [`Sexual Embodiment`],
+			},
+			{
+				slug: `conscious-touch`,
+				get label() {
+					/* @wc-include */ return `Bewusste Berührung`;
+				},
+				synonyms: [`Conscious Touch`, `Mindful Touch`],
+			},
+			{
+				slug: `cuddle`,
+				get label() {
+					/* @wc-include */ return `Kuscheln`;
+				},
+				synonyms: [`Cuddle`, `Cuddling`, `Kuschelparty`, `Cuddle Party`, `Cuddle Workshop`, `Cuddle Workshops`, `Kuschelabend`],
+			},
+			{
+				slug: `erotic-energy`,
+				get label() {
+					/* @wc-include */ return `Erotische Energie`;
+				},
+				synonyms: [`Erotic Energy`],
+			},
+			{
+				slug: `polarity`,
+				get label() {
+					/* @wc-include */ return `Polarität`;
+				},
+				synonyms: [`Polarity`, `Polaritätsarbeit`],
+			},
+			{
+				slug: `temple-arts`,
+				get label() {
+					/* @wc-include */ return `Tempelkünste`;
+				},
+				synonyms: [`Temple Arts`],
+			},
+			{
+				slug: `play-party`,
+				get label() {
+					/* @wc-include */ return `Play Party`;
+				},
+				synonyms: [`Playparty`, `Spielparty`],
+			},
+		],
+	},
+	{
 		slug: `dance`,
 		get label() {
 			return /* @wc-include */ `Tanz`;
@@ -394,146 +535,6 @@ export const eventCategories: EventCategory[] = [
 					/* @wc-include */ return `Atem und Kälte`;
 				},
 				synonyms: [`Breath and Cold`, `Atem und Kaelte`],
-			},
-		],
-	},
-	{
-		slug: `tantra`,
-		get label() {
-			return /* @wc-include */ `Tantra`;
-		},
-		tags: [
-			{
-				slug: `tantra`,
-				get label() {
-					/* @wc-include */ return `Tantra`;
-				},
-				synonyms: [`Tantrisch`, `Tantric`],
-			},
-			{
-				slug: `tantric-dance`,
-				get label() {
-					/* @wc-include */ return `Tantrischer Tanz`;
-				},
-			},
-			{
-				slug: `conscious-sexuality`,
-				get label() {
-					/* @wc-include */ return `Bewusste Sexualität`;
-				},
-				synonyms: [`Conscious Sexuality`],
-			},
-			{
-				slug: `sacred-sexuality`,
-				get label() {
-					/* @wc-include */ return `Heilige Sexualität`;
-				},
-				synonyms: [`Sacred Sexuality`],
-			},
-			{
-				slug: `transformational-sexuality`,
-				get label() {
-					/* @wc-include */ return `Transformative Sexualität`;
-				},
-				synonyms: [`Transformational Sexuality`],
-			},
-			{
-				slug: `temple`,
-				get label() {
-					/* @wc-include */ return `Tempel`;
-				},
-				synonyms: [`Temple`, `Tempelabend`, `Temple Night`],
-			},
-			{
-				slug: `sensuality`,
-				get label() {
-					/* @wc-include */ return `Sinnlichkeit`;
-				},
-				synonyms: [`Sensuality`, `Lust`],
-			},
-			{
-				slug: `intimacy`,
-				get label() {
-					/* @wc-include */ return `Intimität`;
-				},
-				synonyms: [`Intimacy`],
-			},
-			{
-				slug: `sexuality`,
-				get label() {
-					/* @wc-include */ return `Sexualität`;
-				},
-				synonyms: [`Sexuality`, `Erotic`, `Erotik`, `Sexpositiv`, `Sex-positiv`],
-			},
-			{
-				slug: `shibari`,
-				get label() {
-					/* @wc-include */ return `Shibari`;
-				},
-				synonyms: [`Kinbaku`, `Rope Art`, `Seilkunst`, `Bondage`, `BDSM`],
-			},
-			{
-				slug: `classical-tantra`,
-				get label() {
-					/* @wc-include */ return `Klassisches Tantra`;
-				},
-				synonyms: [`Classical Tantra`],
-			},
-			{
-				slug: `neotantra`,
-				get label() {
-					/* @wc-include */ return `Neotantra`;
-				},
-				synonyms: [`Neo-Tantra`, `Neo Tantra`],
-			},
-			{
-				slug: `sexual-embodiment`,
-				get label() {
-					/* @wc-include */ return `Sexuelles Embodiment`;
-				},
-				synonyms: [`Sexual Embodiment`],
-			},
-			{
-				slug: `conscious-touch`,
-				get label() {
-					/* @wc-include */ return `Bewusste Berührung`;
-				},
-				synonyms: [`Conscious Touch`, `Mindful Touch`],
-			},
-			{
-				slug: `cuddle`,
-				get label() {
-					/* @wc-include */ return `Kuscheln`;
-				},
-				synonyms: [`Cuddle`, `Cuddling`, `Kuschelparty`, `Cuddle Party`, `Cuddle Workshop`, `Cuddle Workshops`, `Kuschelabend`],
-			},
-			{
-				slug: `erotic-energy`,
-				get label() {
-					/* @wc-include */ return `Erotische Energie`;
-				},
-				synonyms: [`Erotic Energy`],
-			},
-			{
-				slug: `polarity`,
-				get label() {
-					/* @wc-include */ return `Polarität`;
-				},
-				synonyms: [`Polarity`, `Polaritätsarbeit`],
-			},
-			{
-				slug: `temple-arts`,
-				get label() {
-					/* @wc-include */ return `Tempelkünste`;
-				},
-				synonyms: [`Temple Arts`],
-			},
-			{
-				slug: `play-party`,
-				get label() {
-					/* @wc-include */ return `Play Party`;
-				},
-				synonyms: [`Playparty`, `Spielparty`],
 			},
 		],
 	},
