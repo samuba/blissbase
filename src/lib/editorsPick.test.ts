@@ -6,6 +6,7 @@ import {
 	editorsPickProblem,
 	editorsPickSchema,
 	editorsPickToColumns,
+	isEditorsPickActive,
 	isEditorsPickPinned,
 	type EditorsPick,
 } from "./editorsPick";
@@ -135,5 +136,28 @@ describe(`editorsPick columns mapping`, () => {
 
 		expect(editorsPickFromColumns(editorsPickToColumns(pick))).toEqual(pick);
 		expect(editorsPickFromColumns(editorsPickToColumns(null))).toBeNull();
+	});
+});
+
+describe(`isEditorsPickActive`, () => {
+	it(`is true for enabled picks within schedule and false when disabled or outside schedule`, () => {
+		expect(isEditorsPickActive({ editorsPick: false, editorsPickStartsAt: null, editorsPickEndsAt: null }, now)).toBe(false);
+		expect(isEditorsPickActive({ editorsPick: true, editorsPickStartsAt: null, editorsPickEndsAt: null }, now)).toBe(true);
+		expect(
+			isEditorsPickActive({ editorsPick: true, editorsPickStartsAt: new Date(`2026-12-06T00:00:00Z`), editorsPickEndsAt: null }, now),
+		).toBe(false);
+		expect(
+			isEditorsPickActive({ editorsPick: true, editorsPickStartsAt: null, editorsPickEndsAt: new Date(`2026-12-03T00:00:00Z`) }, now),
+		).toBe(false);
+		expect(
+			isEditorsPickActive(
+				{
+					editorsPick: true,
+					editorsPickStartsAt: new Date(`2026-12-01T00:00:00Z`),
+					editorsPickEndsAt: new Date(`2026-12-10T00:00:00Z`),
+				},
+				now,
+			),
+		).toBe(true);
 	});
 });

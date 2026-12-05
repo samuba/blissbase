@@ -8,7 +8,7 @@
 	import { localeStore } from "../../locales/localeStore.svelte";
 	import { showEventDetailsDialog } from "../../routes/EventDetailsDialog.svelte";
 	import { labelsForTagSlugs } from "#lib/eventCategories.ts";
-	import { editorsPickBadge } from "#lib/editorsPick.ts";
+	import { editorsPickBadge, isEditorsPickActive } from "#lib/editorsPick.ts";
 
 	const {
 		event,
@@ -26,7 +26,8 @@
 
 	let imageLoadError = $state(false);
 	const imageUrl = $derived(event.imageUrls?.[0]);
-	const hasHeader = $derived(pinned || Boolean(event.spotlight));
+	const showEditorsPick = $derived(pinned || isEditorsPickActive(event, now.value));
+	const hasHeader = $derived(showEditorsPick || Boolean(event.spotlight));
 
 	const isPast = $derived((event.endAt ?? addHours(event.startAt, 4)) < now.value);
 	const isOngoing = $derived(event.startAt < now.value && (event.endAt ?? addHours(event.startAt, 4) > now.value));
@@ -196,7 +197,7 @@
 	<article
 		class={[
 			`card bg-base-100 fade-out-0 flex w-full flex-col rounded-lg transition-all hover:-translate-y-1 sm:h-full`,
-			pinned
+			showEditorsPick
 				? [`ring-primary ring-2`, `shadow-[0_0_40px_color-mix(in_oklab,var(--color-primary)_70%,transparent)]`]
 				: event.spotlight
 					? [`ring-primary/60 ring-1`, `shadow-[0_0_30px_color-mix(in_oklab,var(--color-primary)_40%,transparent)]`]
@@ -206,7 +207,7 @@
 		data-event-id={event.id}
 		data-testid="event-card"
 	>
-		{#if pinned}
+		{#if showEditorsPick}
 			<div
 				class="from-primary text-primary-content to-primary flex w-full items-center justify-center gap-1.5 rounded-t-lg bg-linear-to-r via-yellow-200 px-3 py-1.5 text-[0.65rem] font-bold tracking-wider uppercase"
 				data-testid="editors-pick-badge"

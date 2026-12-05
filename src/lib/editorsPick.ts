@@ -56,6 +56,17 @@ export function editorsPickToColumns(pick: EditorsPick | null) {
 	};
 }
 
+/** Whether the event has an active editor's pick right now (ignoring radius and search targeting). */
+export function isEditorsPickActive(
+	event: Pick<EditorsPickColumns, `editorsPick` | `editorsPickStartsAt` | `editorsPickEndsAt`>,
+	now: Date,
+) {
+	if (!event.editorsPick) return false;
+	if (event.editorsPickStartsAt && new Date(event.editorsPickStartsAt) > now) return false;
+	if (event.editorsPickEndsAt && new Date(event.editorsPickEndsAt) < now) return false;
+	return true;
+}
+
 /**
  * Decides whether an in-radius pick gets pinned for the current search.
  * Mode A (`radius`) pins when the event matches the search organically, which is always true without a search or category.

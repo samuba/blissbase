@@ -68,6 +68,7 @@ export const saveEditorsPick = command(
 	async ({ eventId, editorsPick }) => {
 		assertAdmin();
 		await db.update(s.events).set(editorsPickToColumns(editorsPick)).where(eq(s.events.id, eventId));
+		await getEditorsPick({ eventId }).refresh();
 	},
 );
 

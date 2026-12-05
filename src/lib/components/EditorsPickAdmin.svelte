@@ -6,32 +6,29 @@
 
 	const { eventId, pick }: { eventId: number; pick: EditorsPick | null } = $props();
 
-	// svelte-ignore state_referenced_locally
-	const form = $state({
-		enabled: Boolean(pick),
-		startsAt: toDateTimeLocal(pick?.startsAt),
-		endsAt: toDateTimeLocal(pick?.endsAt),
-		radius: pick?.radius ?? true,
-		categorySlugs: [...(pick?.categorySlugs ?? [])],
-		keywords: pick?.keywords.join(`, `) ?? ``,
-		badgeDe: pick?.badgeDe ?? ``,
-		badgeEn: pick?.badgeEn ?? ``,
-	});
+	let enabled = $derived(Boolean(pick));
+	let startsAt = $derived(toDateTimeLocal(pick?.startsAt));
+	let endsAt = $derived(toDateTimeLocal(pick?.endsAt));
+	let radius = $derived(pick?.radius ?? true);
+	let categorySlugs = $derived([...(pick?.categorySlugs ?? [])]);
+	let keywords = $derived(pick?.keywords.join(`, `) ?? ``);
+	let badgeDe = $derived(pick?.badgeDe ?? ``);
+	let badgeEn = $derived(pick?.badgeEn ?? ``);
 	let saveState = $state<`idle` | `saved` | `failed`>(`idle`);
 
 	const nextPick: EditorsPick | null = $derived(
-		form.enabled
+		enabled
 			? {
-					startsAt: toIso(form.startsAt),
-					endsAt: toIso(form.endsAt),
-					radius: form.radius,
-					categorySlugs: form.categorySlugs,
-					keywords: form.keywords
+					startsAt: toIso(startsAt),
+					endsAt: toIso(endsAt),
+					radius,
+					categorySlugs,
+					keywords: keywords
 						.split(`,`)
 						.map((keyword) => keyword.trim())
 						.filter(Boolean),
-					badgeDe: form.badgeDe.trim() || null,
-					badgeEn: form.badgeEn.trim() || null,
+					badgeDe: badgeDe.trim() || null,
+					badgeEn: badgeEn.trim() || null,
 				}
 			: null,
 	);
@@ -67,32 +64,32 @@
 	</legend>
 
 	<label class="label text-base-content">
-		<input type="checkbox" class="toggle toggle-primary" bind:checked={form.enabled} data-testid="editors-pick-enabled" />
+		<input type="checkbox" class="toggle toggle-primary" bind:checked={enabled} data-testid="editors-pick-enabled" />
 		Oben in der Suche anpinnen
 	</label>
 
-	{#if form.enabled}
+	{#if enabled}
 		<div class="grid gap-2 sm:grid-cols-2">
 			<label class="flex flex-col gap-1">
 				<span class="label">Start (optional)</span>
-				<input type="datetime-local" class="input w-full" bind:value={form.startsAt} />
+				<input type="datetime-local" class="input w-full" bind:value={startsAt} />
 			</label>
 			<label class="flex flex-col gap-1">
 				<span class="label">Ende (optional)</span>
-				<input type="datetime-local" class="input w-full" bind:value={form.endsAt} />
+				<input type="datetime-local" class="input w-full" bind:value={endsAt} />
 			</label>
 		</div>
 
 		<label class="label text-base-content mt-2">
-			<input type="checkbox" class="checkbox checkbox-sm" bind:checked={form.radius} data-testid="editors-pick-radius" />
+			<input type="checkbox" class="checkbox checkbox-sm" bind:checked={radius} data-testid="editors-pick-radius" />
 			Anpinnen, wenn das Event im Suchradius liegt
 		</label>
 
 		<span class="label mt-2">Anpinnen bei diesen Kategorien</span>
 		<div class="flex flex-wrap gap-1">
 			{#each eventCategories as category (category.slug)}
-				<label class={[`badge cursor-pointer`, form.categorySlugs.includes(category.slug) ? `badge-primary` : `badge-ghost`]}>
-					<input type="checkbox" class="hidden" value={category.slug} bind:group={form.categorySlugs} />
+				<label class={[`badge cursor-pointer`, categorySlugs.includes(category.slug) ? `badge-primary` : `badge-ghost`]}>
+					<input type="checkbox" class="hidden" value={category.slug} bind:group={categorySlugs} />
 					{category.label}
 				</label>
 			{/each}
@@ -104,7 +101,7 @@
 				type="text"
 				class="input w-full"
 				placeholder="tantra, ecstatic dance"
-				bind:value={form.keywords}
+				bind:value={keywords}
 				data-testid="editors-pick-keywords"
 			/>
 		</label>
@@ -112,11 +109,11 @@
 		<div class="mt-2 grid gap-2 sm:grid-cols-2">
 			<label class="flex flex-col gap-1">
 				<span class="label">Badge DE</span>
-				<input type="text" class="input w-full" placeholder={EDITORS_PICK_DEFAULT_BADGE.de} bind:value={form.badgeDe} />
+				<input type="text" class="input w-full" placeholder={EDITORS_PICK_DEFAULT_BADGE.de} bind:value={badgeDe} />
 			</label>
 			<label class="flex flex-col gap-1">
 				<span class="label">Badge EN</span>
-				<input type="text" class="input w-full" placeholder={EDITORS_PICK_DEFAULT_BADGE.en} bind:value={form.badgeEn} />
+				<input type="text" class="input w-full" placeholder={EDITORS_PICK_DEFAULT_BADGE.en} bind:value={badgeEn} />
 			</label>
 		</div>
 	{/if}

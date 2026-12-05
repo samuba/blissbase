@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from "svelte";
 	import type { UiEvent } from "#lib/server/events.ts";
 	import { deleteEvent } from "#lib/rpc/eventDelete.remote.ts";
 	import { getEditorsPick, getEventSourceOrigins } from "#lib/rpc/admin.remote.ts";
@@ -18,6 +19,10 @@
 	const sourceOriginsQuery = $derived(user.isAdmin ? getEventSourceOrigins({ eventId: event.id }) : undefined);
 	const sourceOrigins = $derived(sourceOriginsQuery?.current ?? []);
 	const editorsPickQuery = $derived(user.isAdmin ? getEditorsPick({ eventId: event.id }) : undefined);
+
+	onMount(() => {
+		if (editorsPickQuery?.current !== undefined) void editorsPickQuery.refresh();
+	});
 
 	const typeLabels: Record<EventSourceOriginType, string> = {
 		scrape: `Website`,
@@ -72,7 +77,7 @@
 		{/if}
 
 		{#if sourceOriginsQuery?.loading && !sourceOriginsQuery.current}
-			<div class="flex items-center gap-2 text-sm text-base-content/60">
+			<div class="text-base-content/60 flex items-center gap-2 text-sm">
 				<span class="loading loading-spinner loading-xs"></span>
 				Quellen werden geladen…
 			</div>
@@ -81,22 +86,14 @@
 				<h4 class="mb-2 text-sm font-semibold">Quellen</h4>
 				<ul class="flex flex-col gap-2" data-testid="event-source-origins">
 					{#each sourceOrigins as origin (origin.type + (origin.chatId ?? origin.label) + (origin.url ?? ``))}
-						<li
-							class={["flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm"]}
-							data-testid="event-source-origin"
-						>
+						<li class={["flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm"]} data-testid="event-source-origin">
 							<span class={["badge", "badge-ghost", "badge-sm"]}>{typeLabels[origin.type]}</span>
 							<span>{origin.label}</span>
 							{#if origin.chatId}
 								<span class="text-base-content/60">{origin.chatId}</span>
 							{/if}
 							{#if origin.url}
-								<a
-									href={origin.url}
-									target="_blank"
-									rel="noopener noreferrer"
-									class="link link-hover break-all"
-								>
+								<a href={origin.url} target="_blank" rel="noopener noreferrer" class="link link-hover break-all">
 									{origin.url}
 								</a>
 							{/if}
