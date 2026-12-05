@@ -3,6 +3,7 @@ import { error } from "@sveltejs/kit";
 import { asc, eq } from "drizzle-orm";
 import * as v from "valibot";
 import { ALL_EVENT_SOURCES_VALUE, loadFiltersFromCookie, saveFiltersToCookie } from "#lib/cookie-utils.ts";
+import { editorsPickSchema } from "#lib/editorsPick.ts";
 import { parseOfferingsFilterFromUrl } from "#lib/offeringsFilter.ts";
 import { isAdminSession } from "#lib/server/admin.ts";
 import { aiPickEmojisForTitles } from "#lib/server/ai.ts";
@@ -32,6 +33,34 @@ export const getEventSourceOrigins = query(
 		if (!event) return [];
 
 		return event.sourceOrigins ?? [];
+	},
+);
+
+export const getEditorsPick = query(
+	v.object({
+		eventId: v.number(),
+	}),
+	async ({ eventId }) => {
+		assertAdmin();
+
+		const event = await db.query.events.findFirst({
+			where: eq(s.events.id, eventId),
+			columns: {
+				editorsPick: true,
+			},
+		});
+		return event?.editorsPick ?? null;
+	},
+);
+
+export const saveEditorsPick = command(
+	v.object({
+		eventId: v.number(),
+		editorsPick: v.nullable(editorsPickSchema),
+	}),
+	async ({ eventId, editorsPick }) => {
+		assertAdmin();
+		await db.update(s.events).set({ editorsPick }).where(eq(s.events.id, eventId));
 	},
 );
 

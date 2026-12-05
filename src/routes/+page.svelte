@@ -26,8 +26,11 @@
 		return elapsed / totalDuration > 0.3;
 	}
 
+	const visiblePinnedEvents = $derived(eventsStore.pinnedEvents.filter((event) => !isEventMostlyElapsed(event)));
 	const visibleEvents = $derived(
-		(eventsStore.events ?? []).filter((event) => !isEventMostlyElapsed({ startAt: event.startAt, endAt: event.endAt })),
+		(eventsStore.events ?? []).filter(
+			(event) => !isEventMostlyElapsed(event) && !eventsStore.pinnedEvents.some((pinned) => pinned.id === event.id),
+		),
 	);
 	const showListingDividers = $derived(browser && eventsStore.pagination.sortBy === `time` && eventsStore.pagination.sortOrder === `asc`);
 	const listingItems = $derived(
@@ -50,12 +53,13 @@
 
 	// Always initialize from server data during SSR to prevent state pollution
 	// On client, only initialize if store is empty (preserves navigation state)
-	if (!browser || !eventsStore.events?.length) {
+	if (!browser || !eventsStore.hasEvents) {
 		console.log("Initializing events store from server data");
 		// svelte-ignore state_referenced_locally
 		const d = data;
 		eventsStore.initialize({
 			events: d.events ?? [],
+			pinnedEvents: d.pinnedEvents ?? [],
 			pagination: {
 				...d.pagination,
 				startDate: d.pagination?.startDate ?? null,
@@ -177,6 +181,11 @@
 					{/if}
 
 					<div class="grid gap-4 min-[920px]:grid-cols-2">
+						{#each visiblePinnedEvents as event (event.id)}
+							<div class="h-full min-w-0">
+								<EventCard {event} pinned />
+							</div>
+						{/each}
 						{@render createEventCta()}
 						{#each listingItems as item (item.kind === `event` ? item.event.id : item.section)}
 							{#if item.kind === `divider`}

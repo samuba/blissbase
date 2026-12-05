@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { UiEvent } from "#lib/server/events.ts";
 	import { deleteEvent } from "#lib/rpc/eventDelete.remote.ts";
-	import { getEventSourceOrigins } from "#lib/rpc/admin.remote.ts";
+	import { getEditorsPick, getEventSourceOrigins } from "#lib/rpc/admin.remote.ts";
+	import EditorsPickAdmin from "#lib/components/EditorsPickAdmin.svelte";
 	import { routes } from "#lib/routes.ts";
 	import { user } from "#lib/user.svelte.ts";
 	import type { EventSourceOriginType } from "#lib/server/eventSourceOrigins.ts";
@@ -16,6 +17,7 @@
 
 	const sourceOriginsQuery = $derived(user.isAdmin ? getEventSourceOrigins({ eventId: event.id }) : undefined);
 	const sourceOrigins = $derived(sourceOriginsQuery?.current ?? []);
+	const editorsPickQuery = $derived(user.isAdmin ? getEditorsPick({ eventId: event.id }) : undefined);
 
 	const typeLabels: Record<EventSourceOriginType, string> = {
 		scrape: `Website`,
@@ -62,6 +64,12 @@
 				<pre class="text-xs">{JSON.stringify(event, null, 2)}</pre>
 			{/if}
 		</div>
+
+		{#if editorsPickQuery?.current !== undefined}
+			{#key event.id}
+				<EditorsPickAdmin eventId={event.id} pick={editorsPickQuery.current} />
+			{/key}
+		{/if}
 
 		{#if sourceOriginsQuery?.loading && !sourceOriginsQuery.current}
 			<div class="flex items-center gap-2 text-sm text-base-content/60">

@@ -292,6 +292,17 @@ export function matchesWholeWord(haystack: string, needle: string) {
 	return new RegExp(`(?<![\\p{L}\\p{N}_])${escaped}|${escaped}(?![\\p{L}\\p{N}_])`, `iu`).test(haystack);
 }
 
+/** Splits a search term by spaces, keeping quoted phrases together. */
+export function splitSearchWords(searchTerm: string | null | undefined) {
+	return (
+		searchTerm
+			?.trim()
+			.match(/(?:[^\s"]+|"[^"]*")+/g)
+			?.map((word) => word.replace(/^"|"$/g, ``))
+			.filter(Boolean) ?? []
+	);
+}
+
 export const slugify = (str: string) =>
 	str
 		.toString()
