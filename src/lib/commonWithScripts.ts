@@ -95,11 +95,19 @@ export const WEBSITE_SCRAPER_CONFIG = {
 		url: "https://www.soulcollective.eu",
 		group: `germany`,
 	},
-	facebook: { module: "./scrape-facebook.ts", label: "Facebook Events", url: "https://www.facebook.com/events/", group: `global` },
+	// Off until Facebook can be fetched again. Unauthenticated listing is blocked,
+	// and an empty result fails the daily job. Re-enable by removing `disabled`.
+	facebook: {
+		module: "./scrape-facebook.ts",
+		label: "Facebook Events",
+		url: "https://www.facebook.com/events/",
+		group: `global`,
+		disabled: true,
+	},
 	// lumaya: { module: './scrape-lumaya.ts' } wollen die mich verklagen?
 } as const satisfies Record<
 	string,
-	{ module: string; label: string; url: string; group: ScraperSourceGroup; retryOnNewIp?: boolean }
+	{ module: string; label: string; url: string; group: ScraperSourceGroup; retryOnNewIp?: boolean; disabled?: boolean }
 >;
 
 export const WEBSITE_SCRAPE_SOURCES = Object.keys(WEBSITE_SCRAPER_CONFIG) as (keyof typeof WEBSITE_SCRAPER_CONFIG)[];

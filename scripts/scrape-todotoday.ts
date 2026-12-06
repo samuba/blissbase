@@ -1,7 +1,8 @@
 /**
- * Scrapes todo.today via public HTTP APIs (listings, venue map, admin-ajax
- * details, ticket links). Locations are the home-page location cards
- * (`a.todo-home-card`). TODOTODAY_LOCATIONS overrides that discovery.
+ * Scrapes todo.today via public HTTP APIs (listings + admin-ajax details).
+ * Contact links live behind `/go/{code}` pages, which answer 404 and put the
+ * real destination in a client-side redirect. Locations are the home-page
+ * location cards (`a.todo-home-card`). TODOTODAY_LOCATIONS overrides that discovery.
  *
  * Usage:
  *   bun run scripts/scrape-todotoday.ts
@@ -9,20 +10,13 @@
  *   bun run scripts/scrape-todotoday.ts --listings-only
  */
 import { ScrapedEvent } from '../src/lib/types.ts';
-import {
-	WebsiteScraperInterface,
-	cleanProseHtml,
-	dateToIsoStr,
-	TimeZoneString,
-} from './common.ts';
+import { WebsiteScraperInterface, cleanProseHtml, dateToIsoStr, TimeZoneString } from './common.ts';
 import { BrowserSession } from './browserSession.ts';
 import { geocodeAddressCached } from '../src/lib/server/google.script.ts';
 import * as cheerio from 'cheerio';
 
 const BASE_URL = `https://todo.today`;
 const LISTING_API = `${BASE_URL}/api/todo-today/v1/events`;
-const APP_EVENT_API = `${BASE_URL}/api/app/event`;
-const APP_VENUES_API = `${BASE_URL}/api/app/events-venue`;
 const ADMIN_AJAX = `${BASE_URL}/wp-admin/admin-ajax.php`;
 
 /** Channel → IANA zone for local wall-clock times. Prefer this over the API when both exist
@@ -73,13 +67,6 @@ export class WebsiteScraper implements WebsiteScraperInterface {
 			// Home page visit also seeds cookies and referer for the later API calls.
 			const locations = await resolveLocations(session);
 
-			let venuesById: Record<string, TtVenue> = {};
-			if (!listingsOnly) {
-				console.error(`Fetching Todo.Today venue map...`);
-				venuesById = await fetchVenuesById(session);
-				console.error(`Loaded ${Object.keys(venuesById).length} venues`);
-			}
-
 			for (const location of locations) {
 				console.error(`Scraping events for ${location.href}...`);
 				let locationOk = true;
@@ -111,7 +98,6 @@ export class WebsiteScraper implements WebsiteScraperInterface {
 										session,
 										listingEvent,
 										location: location.slug,
-										venuesById,
 									});
 								} catch (error) {
 									console.error(`[${location.slug}/${day}] Failed ${listingEvent.slug ?? listingEvent.id}`, error);
@@ -163,20 +149,14 @@ export class WebsiteScraper implements WebsiteScraperInterface {
 		session: BrowserSession;
 		listingEvent: TtListingEvent;
 		location: string;
-		venuesById: Record<string, TtVenue>;
 	}): Promise<ScrapedEvent | undefined> {
-		const { session, listingEvent, location, venuesById } = args;
+		const { session, listingEvent, location } = args;
 		if (!listingEvent.name || !listingEvent.link) return undefined;
 
 		const parsed = parseEventUrl(listingEvent.link);
 		if (!parsed) return undefined;
 
-		const [detailData, appEvent] = await Promise.all([
-			fetchSingleEvent({ session, params: parsed }),
-			listingEvent.id != null
-				? fetchAppEvent({ session, eventId: listingEvent.id })
-				: Promise.resolve(null),
-		]);
+		const detailData = await fetchSingleEvent({ session, params: parsed });
 
 		const timeZone = resolveTimeZone({
 			location,
@@ -194,56 +174,53 @@ export class WebsiteScraper implements WebsiteScraperInterface {
 		});
 		if (!startAt) return undefined;
 
-		const endAt = endTime || detailData?.end_date
-			? buildEndIso({
-				startDateStr: dateStr,
-				endDateStr: detailData?.end_date || undefined,
-				startTimeStr: startTime || `00:00:00`,
-				endTimeStr: endTime || `23:59:00`,
-				timeZone,
-			})
-			: undefined;
+		const endAt =
+			endTime || detailData?.end_date
+				? buildEndIso({
+						startDateStr: dateStr,
+						endDateStr: detailData?.end_date || undefined,
+						startTimeStr: startTime || `00:00:00`,
+						endTimeStr: endTime || `23:59:00`,
+						timeZone,
+					})
+				: undefined;
 
-		const venueFromApp = appEvent?.venue_id ? venuesById[String(appEvent.venue_id)] : undefined;
-		const venueName = detailData?.venue?.name?.trim()
-			|| venueFromApp?.name?.trim()
-			|| listingEvent.venue?.trim();
-		const venueArea = detailData?.venue?.area?.trim()
-			|| listingEvent.area?.trim();
-		const googleMap = detailData?.venue?.google_map_link?.trim()
-			|| venueFromApp?.google_map_link?.trim()
-			|| listingEvent.google_map?.trim();
+		const venueName = detailData?.venue?.name?.trim() || listingEvent.venue?.trim();
+		const venueArea = detailData?.venue?.area?.trim() || listingEvent.area?.trim();
+		const googleMap = detailData?.venue?.google_map_link?.trim() || listingEvent.google_map?.trim();
 
 		const address = [venueName, formatLocationName(location)].filter(Boolean) as string[];
-		const geocodeResult = (googleMap || venueName || venueArea)
-			? await geocodeAddressCached({
-				addressLines: [venueName, venueArea, formatLocationName(location)].filter(Boolean) as string[],
-				apiKey: process.env.GOOGLE_MAPS_API_KEY || ``,
-			})
-			: null;
-
-		let coordinates: { lat: number; lng: number } | null | undefined;
 		const venueLat = detailData?.venue?.lat ? Number.parseFloat(detailData.venue.lat) : undefined;
 		const venueLng = detailData?.venue?.lng ? Number.parseFloat(detailData.venue.lng) : undefined;
-		if (venueLat !== undefined && venueLng !== undefined && !Number.isNaN(venueLat) && !Number.isNaN(venueLng)) {
+		const hasVenueCoordinates = venueLat !== undefined && venueLng !== undefined && !Number.isNaN(venueLat) && !Number.isNaN(venueLng);
+		const apiKey = process.env.GOOGLE_MAPS_API_KEY || ``;
+		let geocodeResult: { lat: number; lng: number } | null = null;
+		if (!hasVenueCoordinates && apiKey && (googleMap || venueName || venueArea)) {
+			try {
+				geocodeResult = await geocodeAddressCached({
+					addressLines: [venueName, venueArea, formatLocationName(location)].filter(Boolean) as string[],
+					apiKey,
+				});
+			} catch (error) {
+				console.error(`Geocode failed for ${venueName ?? listingEvent.slug}`, error);
+			}
+		}
+
+		let coordinates: { lat: number; lng: number } | null | undefined;
+		if (hasVenueCoordinates && venueLat !== undefined && venueLng !== undefined) {
 			coordinates = { lat: venueLat, lng: venueLng };
 		} else if (googleMap || venueName || venueArea) {
 			coordinates = geocodeResult;
 		}
 
-		const creatorName = detailData?.creator?.name || listingEvent.creator_name || appEvent?.facilitator;
-		const host = creatorName && creatorName.toLowerCase() !== `todo.today`
-			? creatorName
-			: undefined;
+		const creatorName = detailData?.creator?.name || listingEvent.creator_name;
+		const host = creatorName && creatorName.toLowerCase() !== `todo.today` ? creatorName : undefined;
 		const hostLink = detailData?.creator?.url?.trim() || undefined;
 
-		const contact = collectContacts({ appEvent, detailData });
+		const bookLink = await resolveBookLink(detailData?.book_link);
+		const contact = collectContactLinks([bookLink]);
 		const description = cleanDescription(detailData?.description);
-		const imageUrls = detailData?.images?.length
-			? detailData.images
-			: listingEvent.image
-				? [listingEvent.image]
-				: [];
+		const imageUrls = detailData?.images?.length ? detailData.images : listingEvent.image ? [listingEvent.image] : [];
 		const tags = (detailData?.categories ?? [])
 			.map((cat) => cat.name?.replace(/[^\w\s\-&]/g, ``).trim())
 			.filter((tag): tag is string => Boolean(tag));
@@ -419,10 +396,7 @@ async function fetchListingEvents(args: {
 	return events;
 }
 
-async function fetchSingleEvent(args: {
-	session: BrowserSession;
-	params: ParsedEventUrl;
-}): Promise<TtSingleEventData | null> {
+async function fetchSingleEvent(args: { session: BrowserSession; params: ParsedEventUrl }): Promise<TtSingleEventData | null> {
 	const { params } = args;
 	try {
 		const body = new URLSearchParams({
@@ -450,46 +424,6 @@ async function fetchSingleEvent(args: {
 	}
 }
 
-async function fetchAppEvent(args: {
-	session: BrowserSession;
-	eventId: number;
-}): Promise<TtAppEvent | null> {
-	try {
-		const json = await args.session.json<{ success?: boolean; data?: TtAppEvent }>({
-			url: APP_EVENT_API,
-			method: `POST`,
-			contentType: `application/json`,
-			referer: `${BASE_URL}/`,
-			body: JSON.stringify({ event_id: args.eventId }),
-		});
-
-		if (!json?.data) return null;
-		return json.data;
-	} catch (error) {
-		console.warn(`[app-event] failed for ${args.eventId}`, error);
-		return null;
-	}
-}
-
-async function fetchVenuesById(session: BrowserSession): Promise<Record<string, TtVenue>> {
-	try {
-		const json = await session.json<{ data?: TtVenue[] }>({
-			url: APP_VENUES_API,
-			referer: `${BASE_URL}/`,
-		});
-
-		const byId: Record<string, TtVenue> = {};
-		for (const venue of json?.data ?? []) {
-			if (!venue?.term_id) continue;
-			byId[String(venue.term_id)] = venue;
-		}
-		return byId;
-	} catch (error) {
-		console.warn(`[venues] failed to load venue map`, error);
-		return {};
-	}
-}
-
 function cleanDescription(html?: string): string | null {
 	if (!html?.trim()) return null;
 	const $ = cheerio.load(html);
@@ -497,34 +431,77 @@ function cleanDescription(html?: string): string | null {
 	return cleanProseHtml($.html()) || null;
 }
 
-function collectContacts(args: {
-	appEvent: TtAppEvent | null;
-	detailData: TtSingleEventData | null;
-}): string[] {
-	const candidates = [
-		args.appEvent?.ticket_link,
-		args.appEvent?.registration_link,
-		args.appEvent?.external_link,
-		args.appEvent?.facebook_link,
-	];
+/** Booking shortlinks (`/go/{code}`) 404 and redirect in the HTML body. */
+export function parseTodoGoRedirect(html: string): string | undefined {
+	const refresh = html.match(/content=["']\d+\s*;\s*url=([^"']+)["']/i)?.[1];
+	const fromScript = html.match(/location\.replace\(\s*["']([^"']+)["']\s*\)/)?.[1];
+	const raw = refresh ?? fromScript;
+	if (!raw) return undefined;
+	const unescaped = raw.replace(/\\\//g, `/`);
+	try {
+		return decodeURIComponent(unescaped);
+	} catch {
+		return unescaped;
+	}
+}
 
+export function collectContactLinks(candidates: Array<string | null | undefined>): string[] {
 	const contacts: string[] = [];
 	const seen = new Set<string>();
 	for (const raw of candidates) {
 		const normalized = normalizeContactUrl(raw);
-		if (!normalized || seen.has(normalized)) continue;
+		if (!normalized || isTodoTodayHost(normalized) || seen.has(normalized)) continue;
 		seen.add(normalized);
 		contacts.push(normalized);
 	}
+	return contacts;
+}
 
-	if (contacts.length) return contacts;
+async function resolveBookLink(bookLink?: string | null): Promise<string | undefined> {
+	const normalized = normalizeContactUrl(bookLink);
+	if (!normalized) return undefined;
+	if (!isTodoGoLink(normalized)) return isTodoTodayHost(normalized) ? undefined : normalized;
 
-	// /go/ shortlinks 404 without a browser session — only keep non-todo.today book links
-	const bookLink = normalizeContactUrl(args.detailData?.book_link);
-	if (bookLink && !bookLink.includes(`todo.today`)) {
-		return [bookLink];
+	try {
+		const res = await fetch(normalized, {
+			redirect: `manual`,
+			signal: AbortSignal.timeout(15_000),
+			headers: {
+				"User-Agent": `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36`,
+				Accept: `text/html`,
+				Referer: `${BASE_URL}/`,
+			},
+		});
+		const location = res.headers.get(`location`);
+		if (location) {
+			const absolute = new URL(location, normalized).toString();
+			return isTodoTodayHost(absolute) ? undefined : normalizeContactUrl(absolute);
+		}
+		const target = parseTodoGoRedirect(await res.text());
+		if (!target) return undefined;
+		const absolute = new URL(target, normalized).toString();
+		return isTodoTodayHost(absolute) ? undefined : normalizeContactUrl(absolute);
+	} catch (error) {
+		console.warn(`[go] failed for ${normalized}`, error);
+		return undefined;
 	}
-	return [];
+}
+
+function isTodoGoLink(url: string): boolean {
+	try {
+		const parsed = new URL(url);
+		return isTodoTodayHost(url) && parsed.pathname.startsWith(`/go/`);
+	} catch {
+		return false;
+	}
+}
+
+function isTodoTodayHost(url: string): boolean {
+	try {
+		return new URL(url).hostname.replace(/^www\./, ``) === `todo.today`;
+	} catch {
+		return false;
+	}
 }
 
 function normalizeContactUrl(url?: string | null): string | undefined {
@@ -549,10 +526,7 @@ function parseEventUrl(url: string): ParsedEventUrl | null {
 	};
 }
 
-function resolveTimeZone(args: {
-	location: string;
-	apiTimezone?: string;
-}): TimeZoneString {
+function resolveTimeZone(args: { location: string; apiTimezone?: string }): TimeZoneString {
 	const fromMap = LOCATION_TIMEZONES[args.location];
 	if (fromMap) return fromMap;
 
@@ -563,11 +537,7 @@ function resolveTimeZone(args: {
 	return `Asia/Makassar`;
 }
 
-function buildIsoFromApiDate(args: {
-	dateStr?: string;
-	timeStr?: string;
-	timeZone: TimeZoneString;
-}): string | undefined {
+function buildIsoFromApiDate(args: { dateStr?: string; timeStr?: string; timeZone: TimeZoneString }): string | undefined {
 	if (!args.dateStr) return undefined;
 
 	const [year, month, day] = args.dateStr.split(`-`).map(Number);
@@ -649,11 +619,7 @@ function formatLocationName(location: string): string {
 		.join(` `);
 }
 
-async function mapWithConcurrency<T, R>(args: {
-	items: T[];
-	concurrency: number;
-	mapper: (item: T) => Promise<R>;
-}): Promise<R[]> {
+async function mapWithConcurrency<T, R>(args: { items: T[]; concurrency: number; mapper: (item: T) => Promise<R> }): Promise<R[]> {
 	const { items, concurrency, mapper } = args;
 	const results: R[] = new Array(items.length);
 	let nextIndex = 0;
@@ -739,22 +705,4 @@ type TtSingleEventData = {
 		url?: string;
 	};
 	categories?: Array<{ name?: string }>;
-};
-
-type TtAppEvent = {
-	event_id?: string;
-	venue_id?: string;
-	facilitator?: string;
-	ticket_link?: string | null;
-	registration_link?: string | null;
-	external_link?: string | null;
-	facebook_link?: string | null;
-};
-
-type TtVenue = {
-	term_id?: string;
-	name?: string;
-	area?: string | null;
-	google_map_link?: string;
-	location_id?: string;
 };

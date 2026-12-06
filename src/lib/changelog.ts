@@ -1,6 +1,14 @@
 /** User-facing product changes, newest first. Skip days with nothing to say. */
 export const changelogEntries = [
 	{
+		date: `2026-12-06`,
+		items: [
+			/* @wc-include */ `Todo.Today-Events haben wieder einen Kontaktlink.`,
+			/* @wc-include */ `Bali-Events liegen wieder auf der Karte.`,
+			/* @wc-include */ `Facebook-Events werden vorerst nicht mehr übernommen.`,
+		],
+	},
+	{
 		date: `2026-12-04`,
 		items: [
 			/* @wc-include */ `Eine Datumssuche zeigt nur Events, die an dem Tag oder in dem Zeitraum beginnen.`,

@@ -1,14 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { WEBSITE_SCRAPE_SOURCES, WEBSITE_SCRAPER_CONFIG } from '../src/lib/commonWithScripts.ts';
-import { githubActionsJobOutputs, githubActionsScrapeMatrix, resolveWebsiteScrapePlan, websiteScrapeRetriesOnNewIp } from './website-scrape-plan.ts';
+import { githubActionsJobOutputs, githubActionsScrapeMatrix, resolveWebsiteScrapePlan, websiteScrapeRetriesOnNewIp, websiteScrapeSourceEnabled } from './website-scrape-plan.ts';
 
-const retrySources = WEBSITE_SCRAPE_SOURCES.filter(websiteScrapeRetriesOnNewIp);
-const regularSources = WEBSITE_SCRAPE_SOURCES.filter((source) => !websiteScrapeRetriesOnNewIp(source));
+const enabledSources = WEBSITE_SCRAPE_SOURCES.filter(websiteScrapeSourceEnabled);
+const retrySources = enabledSources.filter(websiteScrapeRetriesOnNewIp);
+const regularSources = enabledSources.filter((source) => !websiteScrapeRetriesOnNewIp(source));
 
 describe(`resolveWebsiteScrapePlan`, () => {
-	it(`scrapes every configured source by default`, () => {
-		expect(resolveWebsiteScrapePlan([]).sources).toEqual(WEBSITE_SCRAPE_SOURCES);
+	it(`scrapes every enabled source by default`, () => {
+		expect(resolveWebsiteScrapePlan([]).sources).toEqual(enabledSources);
 		expect(resolveWebsiteScrapePlan([]).shouldClean).toBe(false);
+	});
+
+	it(`leaves a disabled source out of the daily run and names how to turn it back on`, () => {
+		expect(WEBSITE_SCRAPER_CONFIG.facebook.disabled).toBe(true);
+		expect(WEBSITE_SCRAPE_SOURCES).toContain(`facebook`);
+		expect(resolveWebsiteScrapePlan([]).sources).not.toContain(`facebook`);
+		expect(resolveWebsiteScrapePlan([`facebook`]).sources).toEqual([]);
 	});
 
 	it(`targets a single source from a positional argument`, () => {
@@ -18,8 +26,8 @@ describe(`resolveWebsiteScrapePlan`, () => {
 		});
 	});
 
-	it(`scrapes all sources when the positional source is unknown`, () => {
-		expect(resolveWebsiteScrapePlan([`not-a-source`]).sources).toEqual(WEBSITE_SCRAPE_SOURCES);
+	it(`scrapes all enabled sources when the positional source is unknown`, () => {
+		expect(resolveWebsiteScrapePlan([`not-a-source`]).sources).toEqual(enabledSources);
 	});
 
 	it(`honors --clean and --exclude`, () => {
@@ -44,9 +52,8 @@ describe(`githubActionsScrapeMatrix`, () => {
 	});
 
 	it(`picks up a newly added config source without YAML changes`, () => {
-		const configSources = Object.keys(WEBSITE_SCRAPER_CONFIG);
 		const { matrixSources, retrySource } = githubActionsScrapeMatrix([]);
-		expect([...matrixSources, retrySource].filter(Boolean).sort()).toEqual([...configSources].sort());
+		expect([...matrixSources, retrySource].filter(Boolean).sort()).toEqual([...enabledSources].sort());
 	});
 
 	it(`runs only the named source in the matrix when it does not retry on a new IP`, () => {
