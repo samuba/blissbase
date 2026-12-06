@@ -4765,10 +4765,6 @@ msgid "Badge EN"
 msgstr ""
 
 #: src/lib/components/EditorsPickAdmin.svelte
-msgid "<0/> Anpinnen, wenn das Event im Suchradius liegt"
-msgstr ""
-
-#: src/lib/components/EditorsPickAdmin.svelte
 msgid "Anpinnen bei diesen Kategorien"
 msgstr ""
 
@@ -4845,4 +4841,8 @@ msgstr ""
 #. 0: formattedEnd
 #: src/lib/components/EditorsPickAdmin.svelte
 msgid "Aktiv bis {0}."
+msgstr ""
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "<0/> Anpinnen, wenn das Event zu den Suchfiltern passt (auch ohne Suchbegriff)"
 msgstr ""

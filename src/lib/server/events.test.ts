@@ -2080,13 +2080,18 @@ describe("Events Module - Happy Flow Tests", () => {
 			}
 
 			it("pins an in-radius pick and leaves the organic list untouched", async () => {
-				await insertEvent({ name: "Pick", editorsPick: radiusPick });
+				await insertEvent({ name: "Pick", editorsPick: { ...radiusPick, keywords: [`secret-kw`], categorySlugs: [`tantra`] } });
 				await insertEvent({ name: "Normal", minutesFromNow: 1 });
 
-				const result = await fetchPinned({});
+				const uiResult = prepareEventsResultForUi(await fetchEventsWithRadiusFallback({ ...berlin, distance: `50` }));
+				expect(uiResult.pinnedEvents.map((event) => event.name)).toEqual([`Pick`]);
+				expect(uiResult.events.map((event) => event.name)).toEqual([`Pick`, `Normal`]);
 
-				expect(result.pinned).toEqual([`Pick`]);
-				expect(result.organic).toEqual([`Pick`, `Normal`]);
+				const [pinnedCard] = uiResult.pinnedEvents;
+				expect(pinnedCard.editorsPick).toBe(true);
+				expect(pinnedCard.editorsPickRadius).toBeUndefined();
+				expect(pinnedCard.editorsPickCategorySlugs).toBeUndefined();
+				expect(pinnedCard.editorsPickKeywords).toBeUndefined();
 			});
 
 			it("pins only inside the active radius, and still pins when no location is set", async () => {

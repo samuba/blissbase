@@ -541,6 +541,10 @@ export function prepareEventsForUi(events: FetchEvent[]) {
 			hostSecret: undefined, // never leak this to the ui
 			// Admin UI loads provenance via getEventSourceOrigins — never ship it in list/detail payloads.
 			sourceOrigins: undefined,
+			// Admin UI loads targeting config via getEditorsPick — only ship display fields.
+			editorsPickRadius: undefined,
+			editorsPickCategorySlugs: undefined,
+			editorsPickKeywords: undefined,
 			author: event.author
 				? {
 						...event.author,

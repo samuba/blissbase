@@ -99,7 +99,7 @@
 
 		<label class="label text-base-content mt-2">
 			<input type="checkbox" class="checkbox checkbox-sm" bind:checked={radius} data-testid="editors-pick-radius" />
-			Anpinnen, wenn das Event im Suchradius liegt
+			Anpinnen, wenn das Event zu den Suchfiltern passt (auch ohne Suchbegriff)
 		</label>
 
 		<span class="label mt-2">Anpinnen bei diesen Kategorien</span>
