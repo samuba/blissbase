@@ -1,6 +1,10 @@
+import { CalendarDateTime, fromDate, toCalendarDate } from "@internationalized/date";
 import { expect, test } from "./helpers/fixtures";
 import { createEvent, createEvents, clearTestEvents, createMeditationEvent, createYogaEvent, createOnlineEvent } from "./helpers/seed";
 import { setEventLocationFilterCookie, waitForClientHydration } from "./helpers/offering-test-utils";
+
+// Listing sections use Europe/Berlin when an event has no zone. CI clocks run in UTC.
+const VENUE_ZONE = `Europe/Berlin`;
 
 test.describe("Homepage", () => {
 	test.beforeEach(async ({ page }) => {
@@ -121,14 +125,15 @@ test.describe(`Homepage - listing dividers`, () => {
 
 	test(`shows Morgen, Übermorgen, Später diese Woche, Nächste Woche, and Später between chronological events`, async ({ page }) => {
 		const laterThisWeekDays = daysUntilLaterThisWeek();
+		const [todayMorning, todayEvening] = upcomingTodayIsos();
 		await createEvents(page, [
 			createMeditationEvent({
 				name: `Today Morning Circle`,
-				startAt: futureTodayIso(10),
+				startAt: todayMorning,
 			}),
 			createMeditationEvent({
 				name: `Today Evening Circle`,
-				startAt: futureTodayIso(30),
+				startAt: todayEvening,
 			}),
 			createYogaEvent({
 				name: `Tomorrow Yoga`,
@@ -215,38 +220,46 @@ test.describe("Homepage - Loading States", () => {
 	});
 });
 
-function futureTodayIso(minutesFromNow: number) {
-	const date = new Date(Date.now() + minutesFromNow * 60 * 1000);
-	const endOfToday = new Date();
-	endOfToday.setHours(23, 59, 0, 0);
-	return (date > endOfToday ? endOfToday : date).toISOString();
+function venueToday() {
+	return toCalendarDate(fromDate(new Date(), VENUE_ZONE));
+}
+
+function venueWeekday() {
+	const today = venueToday();
+	return new Date(Date.UTC(today.year, today.month - 1, today.day)).getUTCDay();
+}
+
+// Two later starts on the venue's current day, so a UTC evening is not already "tomorrow" in Berlin.
+function upcomingTodayIsos() {
+	const now = Date.now();
+	const startOfTomorrow = venueToday().add({ days: 1 }).toDate(VENUE_ZONE).getTime();
+	const room = startOfTomorrow - now;
+	if (room <= 3000) {
+		return [new Date(startOfTomorrow - 2000).toISOString(), new Date(startOfTomorrow - 1000).toISOString()];
+	}
+	return [new Date(now + Math.floor(room * 0.25)).toISOString(), new Date(now + Math.floor(room * 0.75)).toISOString()];
 }
 
 function localDayAtHour(args: { daysFromToday: number; hour: number }) {
-	const date = new Date();
-	date.setDate(date.getDate() + args.daysFromToday);
-	date.setHours(args.hour, 0, 0, 0);
-	return date.toISOString();
+	const day = venueToday().add({ days: args.daysFromToday });
+	return new CalendarDateTime(day.year, day.month, day.day, args.hour).toDate(VENUE_ZONE).toISOString();
 }
 
 function daysUntilNextWeekThursday() {
-	const today = new Date();
-	const day = today.getDay();
+	const day = venueWeekday();
 	const daysUntilNextMonday = day === 0 ? 1 : 8 - day;
 	return daysUntilNextMonday + 3;
 }
 
 function daysUntilLaterThisWeek() {
-	const today = new Date();
-	const day = today.getDay();
+	const day = venueWeekday();
 	const daysUntilSunday = day === 0 ? 0 : 7 - day;
 	if (daysUntilSunday <= 2) return null;
 	return 3;
 }
 
 function daysUntilWeekAfterNext() {
-	const today = new Date();
-	const day = today.getDay();
+	const day = venueWeekday();
 	const daysUntilNextMonday = day === 0 ? 1 : 8 - day;
 	return daysUntilNextMonday + 7;
 }
