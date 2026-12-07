@@ -4,6 +4,7 @@ export const changelogEntries = [
 		date: `2026-12-04`,
 		items: [
 			/* @wc-include */ `Redaktionstipps: Ausgewählte Events in deiner Nähe erscheinen jetzt ganz oben in der Suche.`,
+			/* @wc-include */ `Eine Datumssuche zeigt nur Events, die an dem Tag oder in dem Zeitraum beginnen.`,
 		],
 	},
 	{

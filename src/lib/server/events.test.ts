@@ -1008,13 +1008,44 @@ describe("Events Module - Happy Flow Tests", () => {
 				expect(result.events[0].name).toBe("Event in Range");
 			});
 
-			it("should include events that span the date range", async () => {
+			it(`excludes events that started before the range, including ones that end inside or after it`, async () => {
+				// Europe/Berlin in December is UTC+1. Range is 2024-12-01 00:00 through 2024-12-10 23:59:59.999.
 				const events = [
 					createTestEvent({
-						name: "Multi-day Event",
-						startAt: new Date("2024-11-25T19:00:00Z"),
-						endAt: new Date("2024-12-05T22:00:00Z"), // Spans the range
-						slug: "multi-day-event",
+						name: `Starts inside`,
+						startAt: new Date(`2024-12-05T18:00:00Z`),
+						endAt: new Date(`2024-12-05T21:00:00Z`),
+						slug: `starts-inside`,
+					}),
+					createTestEvent({
+						name: `Started earlier ends inside`,
+						startAt: new Date(`2024-11-25T18:00:00Z`),
+						endAt: new Date(`2024-12-05T21:00:00Z`),
+						slug: `started-earlier-ends-inside`,
+					}),
+					createTestEvent({
+						name: `Started earlier ends after`,
+						startAt: new Date(`2024-11-25T18:00:00Z`),
+						endAt: new Date(`2024-12-20T21:00:00Z`),
+						slug: `started-earlier-ends-after`,
+					}),
+					createTestEvent({
+						name: `Starts at range start`,
+						startAt: new Date(`2024-11-30T23:00:00Z`),
+						endAt: new Date(`2024-12-01T21:00:00Z`),
+						slug: `range-start-edge`,
+					}),
+					createTestEvent({
+						name: `Starts late on last day`,
+						startAt: new Date(`2024-12-10T22:30:00Z`),
+						endAt: new Date(`2024-12-11T02:00:00Z`),
+						slug: `range-end-edge`,
+					}),
+					createTestEvent({
+						name: `Starts just after range`,
+						startAt: new Date(`2024-12-10T23:00:00Z`),
+						endAt: new Date(`2024-12-11T21:00:00Z`),
+						slug: `after-range`,
 					}),
 				];
 
@@ -1022,36 +1053,133 @@ describe("Events Module - Happy Flow Tests", () => {
 
 				const result = prepareEventsResultForUi(
 					await fetchEvents({
-						startDate: "2024-12-01",
-						endDate: "2024-12-10",
+						startDate: `2024-12-01`,
+						endDate: `2024-12-10`,
 					}),
 				);
+				const names = result.events.map((event) => event.name).sort();
 
-				expect(result.events).toHaveLength(1);
-				expect(result.events[0].name).toBe("Multi-day Event");
+				expect(names).toEqual([`Starts at range start`, `Starts inside`, `Starts late on last day`]);
+				expect(result.pagination.totalEvents).toBe(3);
 			});
 
-			it("should include events that end within the range", async () => {
-				const events = [
+			it(`matches a single day by start in Europe/Berlin, including late starts and excluding the previous evening`, async () => {
+				// Winter (UTC+1): 2024-12-05 is 2024-12-04T23:00:00Z through 2024-12-05T22:59:59.999Z.
+				const winter = [
 					createTestEvent({
-						name: "Event Ending in Range",
-						startAt: new Date("2024-11-25T19:00:00Z"),
-						endAt: new Date("2024-12-05T22:00:00Z"), // Ends in range
-						slug: "event-ending-in-range",
+						name: `Previous evening`,
+						startAt: new Date(`2024-12-04T22:30:00Z`),
+						endAt: new Date(`2024-12-05T21:00:00Z`),
+						slug: `previous-evening`,
+					}),
+					createTestEvent({
+						name: `Midnight start`,
+						startAt: new Date(`2024-12-04T23:00:00Z`),
+						endAt: new Date(`2024-12-05T10:00:00Z`),
+						slug: `midnight-start`,
+					}),
+					createTestEvent({
+						name: `Late same day`,
+						startAt: new Date(`2024-12-05T22:30:00Z`),
+						endAt: new Date(`2024-12-06T01:00:00Z`),
+						slug: `late-same-day`,
+					}),
+					createTestEvent({
+						name: `Next midnight`,
+						startAt: new Date(`2024-12-05T23:00:00Z`),
+						endAt: new Date(`2024-12-06T10:00:00Z`),
+						slug: `next-midnight`,
 					}),
 				];
 
-				await upsertEvents(events);
+				await upsertEvents(winter);
 
-				const result = prepareEventsResultForUi(
+				const winterResult = prepareEventsResultForUi(
 					await fetchEvents({
-						startDate: "2024-12-01",
-						endDate: "2024-12-10",
+						startDate: `2024-12-05`,
+						endDate: `2024-12-05`,
 					}),
 				);
 
-				expect(result.events).toHaveLength(1);
-				expect(result.events[0].name).toBe("Event Ending in Range");
+				expect(winterResult.events.map((event) => event.name).sort()).toEqual([`Late same day`, `Midnight start`]);
+				expect(winterResult.pagination.totalEvents).toBe(2);
+
+				await db.delete(s.events).where(eq(s.events.source, `test`));
+
+				// Summer (UTC+2): 2026-07-15 is 2026-07-14T22:00:00Z through 2026-07-15T21:59:59.999Z.
+				await upsertEvents([
+					createTestEvent({
+						name: `Summer previous evening`,
+						startAt: new Date(`2026-07-14T21:30:00Z`),
+						endAt: new Date(`2026-07-15T20:00:00Z`),
+						slug: `summer-previous-evening`,
+					}),
+					createTestEvent({
+						name: `Summer late same day`,
+						startAt: new Date(`2026-07-15T21:30:00Z`),
+						endAt: new Date(`2026-07-16T01:00:00Z`),
+						slug: `summer-late-same-day`,
+					}),
+				]);
+
+				const summerResult = prepareEventsResultForUi(
+					await fetchEvents({
+						startDate: `2026-07-15`,
+						endDate: `2026-07-15`,
+					}),
+				);
+
+				expect(summerResult.events.map((event) => event.name)).toEqual([`Summer late same day`]);
+				expect(summerResult.pagination.totalEvents).toBe(1);
+			});
+
+			it(`keeps events already underway in the default listing when no date is selected`, async () => {
+				const relevanceAt = new Date();
+				const berlinHour = Number(
+					new Intl.DateTimeFormat(`en-GB`, { timeZone: `Europe/Berlin`, hour: `2-digit`, hourCycle: `h23` }).format(relevanceAt),
+				);
+				const includedStart =
+					berlinHour >= 2 ? new Date(relevanceAt.getTime() - 60 * 60 * 1000) : new Date(relevanceAt.getTime() + 30 * 60 * 1000);
+				const berlinToday = new Intl.DateTimeFormat(`en-CA`, {
+					timeZone: `Europe/Berlin`,
+					year: `numeric`,
+					month: `2-digit`,
+					day: `2-digit`,
+				}).format(relevanceAt);
+
+				await upsertEvents([
+					createTestEvent({
+						name: `Still running from earlier`,
+						startAt: new Date(relevanceAt.getTime() - 30 * 60 * 60 * 1000),
+						endAt: new Date(relevanceAt.getTime() + 5 * 24 * 60 * 60 * 1000),
+						slug: `still-running-from-earlier`,
+					}),
+					createTestEvent({
+						name: `Starts on today`,
+						startAt: includedStart,
+						endAt: new Date(includedStart.getTime() + 6 * 60 * 60 * 1000),
+						slug: `starts-on-today`,
+					}),
+				]);
+
+				const defaultResult = prepareEventsResultForUi(await fetchEvents({ relevanceAt: relevanceAt.toISOString() }));
+				const defaultNames = defaultResult.events.map((event) => event.name);
+
+				expect(defaultNames).toContain(`Still running from earlier`);
+				expect(defaultNames).toContain(`Starts on today`);
+
+				const datedResult = prepareEventsResultForUi(
+					await fetchEvents({
+						startDate: berlinToday,
+						endDate: berlinToday,
+						relevanceAt: relevanceAt.toISOString(),
+					}),
+				);
+				const datedNames = datedResult.events.map((event) => event.name);
+
+				expect(datedNames).not.toContain(`Still running from earlier`);
+				expect(datedNames).toContain(`Starts on today`);
+				expect(datedResult.pagination.totalEvents).toBe(datedNames.length);
 			});
 
 			it("should handle historical date ranges", async () => {
