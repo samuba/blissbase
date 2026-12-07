@@ -226,7 +226,15 @@ async function buildEventQueryContext(params: LoadEventsParams) {
 	// Already implied by stillRelevantCondition (maxElapsed caps at 32h). Repeated outside the OR so Postgres can bound
 	// the (listed, start_at) index scan; otherwise ORDER BY start_at LIMIT walks every past listed event first.
 	const relevantStartBound = isHistoricalRange ? undefined : gte(s.events.startAt, new Date(relevanceAt.getTime() - 32 * 60 * 60 * 1000));
-	const baseConditions = [and(s.events.listed), dateCondition, relevantStartBound];
+	// Zones run from UTC-12 to UTC+14, and a fall-back day lasts 25 hours, so a start on the selected venue days
+	// always falls in this window. The plain start_at comparison can use events_listed_start_at_idx; the venue-day check stays exact.
+	const coarseStartBound = hasExplicitDateFilter
+		? and(
+				gte(s.events.startAt, startCalDate.subtract({ days: 1 }).toDate(`UTC`)),
+				lt(s.events.startAt, endCalDate.add({ days: 2 }).toDate(`UTC`)),
+			)
+		: undefined;
+	const baseConditions = [and(s.events.listed), dateCondition, relevantStartBound, coarseStartBound];
 
 	if (sourceFilter?.length === 1) {
 		baseConditions.push(eq(s.events.source, sourceFilter[0]!));

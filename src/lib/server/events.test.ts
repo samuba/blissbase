@@ -992,6 +992,17 @@ describe("Events Module - Happy Flow Tests", () => {
 				const result = await fetchEvents({ startDate: `2024-10-27`, endDate: `2024-10-27` });
 				expect(result.events.map(event => event.name)).toEqual([`Late Sunday`]);
 			});
+			it(`keeps starts at the earliest and latest venue offsets and drops the neighboring hours`, async () => {
+				// UTC+14 midnight is 10:00 UTC the day before. UTC−12 late evening is 11:30 UTC the next day.
+				await upsertEvents([
+					createTestEvent({ name: `kiritimati start`, timezone: `Pacific/Kiritimati`, startAt: new Date(`2024-12-05T10:30:00Z`), endAt: null }),
+					createTestEvent({ name: `kiritimati previous`, timezone: `Pacific/Kiritimati`, startAt: new Date(`2024-12-05T09:30:00Z`), endAt: null }),
+					createTestEvent({ name: `gmt12 late`, timezone: `Etc/GMT+12`, startAt: new Date(`2024-12-07T11:30:00Z`), endAt: null }),
+					createTestEvent({ name: `gmt12 next`, timezone: `Etc/GMT+12`, startAt: new Date(`2024-12-07T12:30:00Z`), endAt: null }),
+				]);
+				const result = await fetchEvents({ startDate: `2024-12-06`, endDate: `2024-12-06` });
+				expect(result.events.map(event => event.name).sort()).toEqual([`gmt12 late`, `kiritimati start`]);
+			});
 
 			it("should filter events by date range", async () => {
 				const events = [
