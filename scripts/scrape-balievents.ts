@@ -1,18 +1,16 @@
 /**
  * Scrapes balievents.co via their public PostgREST API at api.balievents.co
- * (`active_validated_events` + venues). Recurring events expand up to 90
- * days. Names are filtered with the whitelist/blacklist.
+ * (`active_validated_events` + venues). Venue pins used to be `lat`/`lng`.
+ * Newer venues leave those null and store `google_place_id` plus a Maps
+ * link. Coordinates come from a pin in that link, from the Maps embed for
+ * a cid, or from the place page behind `google_place_id`. Recurring events expand
+ * up to 90 days. Names are filtered with the whitelist/blacklist.
  *
  * Usage:
  *   bun run scripts/scrape-balievents.ts
  */
 import { ScrapedEvent } from "../src/lib/types.ts";
-import {
-	WebsiteScraperInterface,
-	cleanProseHtml,
-	dateToIsoStr,
-	sleep,
-} from "./common.ts";
+import { WebsiteScraperInterface, cleanProseHtml, dateToIsoStr, sleep } from "./common.ts";
 import { matchesBlackListWords, matchesWhiteListWords } from "../src/whitelistWords.ts";
 
 const SUPABASE_URL = `https://api.balievents.co`;
@@ -58,17 +56,12 @@ const EVENT_COLUMNS = [
 	`start_dates`,
 ] as const;
 
-const VENUE_COLUMNS = [
-	`id`,
-	`name`,
-	`location`,
-	`lat`,
-	`lng`,
-	`address`,
-	`slug`,
-] as const;
+const VENUE_COLUMNS = [`id`, `name`, `location`, `lat`, `lng`, `address`, `google_place_id`, `slug`] as const;
 
 export class WebsiteScraper implements WebsiteScraperInterface {
+	#venueCoordinates = new Map<string, { lat: number; lng: number } | null>();
+	#placeGeocodeDisabled = false;
+
 	async scrapeWebsite(): Promise<ScrapedEvent[]> {
 		const allEvents: ScrapedEvent[] = [];
 
@@ -78,10 +71,7 @@ export class WebsiteScraper implements WebsiteScraperInterface {
 		const rangeStart = startOfLocalDay(new Date(), TIMEZONE);
 		const rangeEnd = addDays(rangeStart, OCCURRENCE_DAYS_AHEAD);
 
-		const [rows, venues] = await Promise.all([
-			this.fetchAllEvents({ rangeStart, rangeEnd }),
-			this.fetchAllVenues(),
-		]);
+		const [rows, venues] = await Promise.all([this.fetchAllEvents({ rangeStart, rangeEnd }), this.fetchAllVenues()]);
 		const venueByKey = indexVenues(venues);
 		const candidateIds = rows
 			.filter((row) => {
@@ -91,9 +81,7 @@ export class WebsiteScraper implements WebsiteScraperInterface {
 				return true;
 			})
 			.map((row) => row.id);
-		console.error(
-			`Fetched ${rows.length} future events and ${venues.length} venues (${candidateIds.length} whitelist matches).`,
-		);
+		console.error(`Fetched ${rows.length} future events and ${venues.length} venues (${candidateIds.length} whitelist matches).`);
 		const whatsappByEventId = await this.fetchWhatsappByEventIds(candidateIds);
 		console.error(`Mapping events...`);
 
@@ -186,10 +174,7 @@ export class WebsiteScraper implements WebsiteScraperInterface {
 		console.error(`Schema check passed for events and venues.`);
 	}
 
-	private async fetchAllEvents(args: {
-		rangeStart: Date;
-		rangeEnd: Date;
-	}): Promise<BaliEventsRow[]> {
+	private async fetchAllEvents(args: { rangeStart: Date; rangeEnd: Date }): Promise<BaliEventsRow[]> {
 		const { rangeStart, rangeEnd } = args;
 		const rows: BaliEventsRow[] = [];
 		let offset = 0;
@@ -209,10 +194,7 @@ export class WebsiteScraper implements WebsiteScraperInterface {
 				offset: String(offset),
 			});
 
-			const res = await fetch(
-				`${SUPABASE_URL}/rest/v1/active_validated_events?${params}`,
-				{ headers: supabaseHeaders() },
-			);
+			const res = await fetch(`${SUPABASE_URL}/rest/v1/active_validated_events?${params}`, { headers: supabaseHeaders() });
 			if (!res.ok) throw new Error(`Events query failed: ${res.status} ${await res.text()}`);
 
 			const page = (await res.json()) as BaliEventsRow[];
@@ -273,9 +255,7 @@ export class WebsiteScraper implements WebsiteScraperInterface {
 							body: JSON.stringify({ p_event_id: eventId }),
 						});
 						if (!res.ok) {
-							console.error(
-								`WhatsApp lookup failed for ${eventId}: ${res.status} ${await res.text()}`,
-							);
+							console.error(`WhatsApp lookup failed for ${eventId}: ${res.status} ${await res.text()}`);
 							return;
 						}
 
@@ -322,7 +302,7 @@ export class WebsiteScraper implements WebsiteScraperInterface {
 		const hostLink = this.extractHostLinkFromRow(row);
 		const tags = this.extractTagsFromRow(row);
 		const contact = this.extractContactFromRow(row, whatsappByEventId.get(row.id));
-		const coords = this.resolveCoordinates({ row, venueByKey });
+		const coords = await this.resolveCoordinates({ row, venueByKey });
 
 		const events: ScrapedEvent[] = [];
 		for (const occurrenceDate of occurrenceDates) {
@@ -483,29 +463,14 @@ export class WebsiteScraper implements WebsiteScraperInterface {
 		if (endHour >= 24) {
 			endDate = addDays(occurrenceDate, Math.floor(endHour / 24));
 			endHour = endHour % 24;
-		} else if (
-			endHour < startTime.hour ||
-			(endHour === startTime.hour && endMinute <= startTime.minute)
-		) {
+		} else if (endHour < startTime.hour || (endHour === startTime.hour && endMinute <= startTime.minute)) {
 			endDate = addDays(occurrenceDate, 1);
 		}
 
-		return dateToIsoStr(
-			endDate.getFullYear(),
-			endDate.getMonth() + 1,
-			endDate.getDate(),
-			endHour,
-			endMinute,
-			TIMEZONE,
-			false,
-		);
+		return dateToIsoStr(endDate.getFullYear(), endDate.getMonth() + 1, endDate.getDate(), endHour, endMinute, TIMEZONE, false);
 	}
 
-	private getOccurrenceDates(args: {
-		row: BaliEventsRow;
-		rangeStart: Date;
-		rangeEnd: Date;
-	}): Date[] {
+	private getOccurrenceDates(args: { row: BaliEventsRow; rangeStart: Date; rangeEnd: Date }): Date[] {
 		const { row, rangeStart, rangeEnd } = args;
 
 		if (row.start_dates?.length) {
@@ -568,18 +533,62 @@ export class WebsiteScraper implements WebsiteScraperInterface {
 		return localDate.getDay();
 	}
 
-	private resolveCoordinates(args: {
-		row: BaliEventsRow;
-		venueByKey: Map<string, BaliVenue>;
-	}) {
-		const { row, venueByKey } = args;
-
-		const venue = lookupVenue(venueByKey, row.venue, row.location);
-		if (venue && typeof venue.lat === `number` && typeof venue.lng === `number`) {
-			return { lat: venue.lat, lng: venue.lng, timezone: TIMEZONE };
+	private async resolveCoordinates(args: { row: BaliEventsRow; venueByKey: Map<string, BaliVenue> }) {
+		const venue = lookupVenue(args.venueByKey, args.row.venue, args.row.location);
+		if (!venue) return undefined;
+		if (this.#venueCoordinates.has(venue.id)) {
+			const cached = this.#venueCoordinates.get(venue.id);
+			return cached ? { ...cached, timezone: TIMEZONE } : undefined;
 		}
 
+		const coords = await this.lookupVenueCoordinates(venue);
+		this.#venueCoordinates.set(venue.id, coords ?? null);
+		return coords ? { ...coords, timezone: TIMEZONE } : undefined;
+	}
+
+	private async lookupVenueCoordinates(venue: BaliVenue) {
+		const direct = coordinatesFromVenueFields(venue);
+		if (direct) return direct;
+
+		const cid = cidFromMapsUrl(venue.address);
+		if (cid) {
+			const fromCid = await coordinatesFromCidEmbed(cid);
+			if (fromCid) return fromCid;
+		}
+
+		if (venue.google_place_id) {
+			const fromPlacePage = await coordinatesFromPlacePage(venue.google_place_id);
+			if (fromPlacePage) return fromPlacePage;
+		}
+
+		const apiKey = process.env.GOOGLE_MAPS_API_KEY || ``;
+		if (apiKey && venue.google_place_id && !this.#placeGeocodeDisabled) {
+			return await this.geocodePlaceId({ placeId: venue.google_place_id, apiKey });
+		}
 		return undefined;
+	}
+
+	private async geocodePlaceId(args: { placeId: string; apiKey: string }) {
+		try {
+			const url = new URL(`https://maps.googleapis.com/maps/api/geocode/json`);
+			url.searchParams.set(`place_id`, args.placeId);
+			url.searchParams.set(`key`, args.apiKey);
+			const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+			if (!res.ok) {
+				console.error(`Place geocode failed ${res.status} for ${args.placeId}`);
+				return undefined;
+			}
+			const payload = (await res.json()) as GeocodePayload;
+			if (payload.status === `REQUEST_DENIED` || payload.status === `INVALID_REQUEST`) {
+				this.#placeGeocodeDisabled = true;
+				console.error(`Place geocode disabled: ${payload.status} ${payload.error_message ?? ``}`.trim());
+				return undefined;
+			}
+			return coordinatesFromGeocodePayload(payload);
+		} catch (error) {
+			console.error(`Place geocode failed for ${args.placeId}`, error);
+			return undefined;
+		}
 	}
 }
 
@@ -618,11 +627,112 @@ function indexVenues(venues: BaliVenue[]) {
 	return map;
 }
 
-function lookupVenue(
-	venueByKey: Map<string, BaliVenue>,
-	venueName: string | null | undefined,
-	location: string | null | undefined,
-) {
+export function coordinatesFromMapsUrl(url: string | null | undefined) {
+	if (!url) return undefined;
+	const pin = url.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
+	if (pin) return coordinatePair({ lat: Number(pin[1]), lng: Number(pin[2]) });
+
+	// Directions links store the pin as !1d<lng>!2d<lat>. The @ pair is only the viewport.
+	const dataPin = url.match(/!1d(-?\d+(?:\.\d+)?)!2d(-?\d+(?:\.\d+)?)/);
+	if (dataPin) {
+		const pair = coordinatePair({ lat: Number(dataPin[2]), lng: Number(dataPin[1]) });
+		if (pair) return pair;
+	}
+
+	const viewport = url.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+	if (!viewport) return undefined;
+	return coordinatePair({ lat: Number(viewport[1]), lng: Number(viewport[2]) });
+}
+
+export function featureIdFromMapsHtml(html: string) {
+	const decoded = html.replace(/%3A/gi, `:`);
+	return decoded.match(/(0x[0-9a-f]+:0x[0-9a-f]+)/i)?.[1];
+}
+
+export function cidFromFeatureId(featureId: string) {
+	const hex = featureId.split(`:`)[1];
+	if (!hex?.startsWith(`0x`)) return undefined;
+	try {
+		return BigInt(hex).toString(10);
+	} catch {
+		return undefined;
+	}
+}
+
+export function coordinatesFromMapsEmbed(html: string) {
+	const match = html.match(/\["0x[0-9a-f]+:0x[0-9a-f]+","(?:\\.|[^"\\])*",\[(-?\d+\.\d+),(-?\d+\.\d+)\]/i);
+	if (!match) return undefined;
+	return coordinatePair({ lat: Number(match[1]), lng: Number(match[2]) });
+}
+
+export function coordinatesFromGeocodePayload(payload: GeocodePayload) {
+	if (payload.status !== `OK`) return undefined;
+	const location = payload.results?.[0]?.geometry?.location;
+	if (typeof location?.lat !== `number` || typeof location.lng !== `number`) return undefined;
+	return coordinatePair({ lat: location.lat, lng: location.lng });
+}
+
+function coordinatesFromVenueFields(venue: BaliVenue) {
+	if (typeof venue.lat === `number` && typeof venue.lng === `number`) {
+		const direct = coordinatePair({ lat: venue.lat, lng: venue.lng });
+		if (direct) return direct;
+	}
+	return coordinatesFromMapsUrl(venue.address);
+}
+
+const MAPS_HEADERS = {
+	"User-Agent": `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36`,
+	"Accept-Language": `en`,
+};
+
+function cidFromMapsUrl(url: string | null | undefined) {
+	const match = url?.match(/[?&]cid=(\d+)/);
+	return match?.[1];
+}
+
+async function coordinatesFromCidEmbed(cid: string) {
+	try {
+		const res = await fetch(`https://www.google.com/maps?cid=${cid}&output=embed&hl=en`, {
+			redirect: `follow`,
+			signal: AbortSignal.timeout(15_000),
+			headers: MAPS_HEADERS,
+		});
+		if (!res.ok) return undefined;
+		return coordinatesFromMapsEmbed(await res.text());
+	} catch (error) {
+		console.error(`Maps embed failed for cid ${cid}`, error);
+		return undefined;
+	}
+}
+
+async function coordinatesFromPlacePage(placeId: string) {
+	try {
+		const res = await fetch(`https://www.google.com/maps/place/?q=place_id:${encodeURIComponent(placeId)}`, {
+			redirect: `follow`,
+			signal: AbortSignal.timeout(15_000),
+			headers: MAPS_HEADERS,
+		});
+		if (!res.ok) return undefined;
+		const featureId = featureIdFromMapsHtml(await res.text());
+		if (!featureId) return undefined;
+		const cid = cidFromFeatureId(featureId);
+		if (!cid) return undefined;
+		return await coordinatesFromCidEmbed(cid);
+	} catch (error) {
+		console.error(`Place page failed for ${placeId}`, error);
+		return undefined;
+	}
+}
+
+function coordinatePair(args: { lat: number; lng: number }) {
+	const { lat, lng } = args;
+	if (!Number.isFinite(lat) || !Number.isFinite(lng)) return undefined;
+	if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return undefined;
+	if (lat === 0 && lng === 0) return undefined;
+	return { lat, lng };
+}
+
+function lookupVenue(venueByKey: Map<string, BaliVenue>, venueName: string | null | undefined, location: string | null | undefined) {
 	const name = venueName?.trim();
 	if (!name) return undefined;
 	const loc = location?.trim() || ``;
@@ -701,7 +811,10 @@ function toInstagramUrl(value: string | null | undefined) {
 	const raw = value?.trim();
 	if (!raw) return undefined;
 	if (raw.startsWith(`http`)) return raw;
-	const username = raw.replace(/^@/, ``).replace(/^instagram\.com\//i, ``).replace(/\/$/, ``);
+	const username = raw
+		.replace(/^@/, ``)
+		.replace(/^instagram\.com\//i, ``)
+		.replace(/\/$/, ``);
 	if (!username) return undefined;
 	return `https://instagram.com/${username}`;
 }
@@ -717,11 +830,7 @@ function toWhatsappUrl(value: string | null | undefined) {
 }
 
 function escapeHtml(text: string) {
-	return text
-		.replaceAll(`&`, `&amp;`)
-		.replaceAll(`<`, `&lt;`)
-		.replaceAll(`>`, `&gt;`)
-		.replaceAll(`"`, `&quot;`);
+	return text.replaceAll(`&`, `&amp;`).replaceAll(`<`, `&lt;`).replaceAll(`>`, `&gt;`).replaceAll(`"`, `&quot;`);
 }
 
 if (import.meta.main) {
@@ -768,5 +877,14 @@ type BaliVenue = {
 	lat: number | null;
 	lng: number | null;
 	address: string | null;
+	google_place_id: string | null;
 	slug: string | null;
+};
+
+type GeocodePayload = {
+	status?: string;
+	error_message?: string;
+	results?: Array<{
+		geometry?: { location?: { lat?: number; lng?: number } };
+	}>;
 };

@@ -1,6 +1,9 @@
 /**
  * Scrapes Facebook Events (https://www.facebook.com/events/).
  *
+ * Disabled in the daily job: `facebook.disabled` in `WEBSITE_SCRAPER_CONFIG`
+ * (`src/lib/commonWithScripts.ts`). Remove `disabled: true` to run it again.
+ *
  * Facebook blocks unauthenticated listing/search HTML from datacenter IPs
  * (HTTP 400 "Sorry, something went wrong" / login walls). Discovery therefore
  * prefers documented Graph API page event feeds when credentials exist:

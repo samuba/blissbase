@@ -16,6 +16,12 @@ export function websiteScrapeRetriesOnNewIp(source: WebsiteScrapeSourceName) {
 	return `retryOnNewIp` in config && config.retryOnNewIp === true;
 }
 
+/** `disabled: true` in WEBSITE_SCRAPER_CONFIG keeps the scraper in the repo but out of the daily job. */
+export function websiteScrapeSourceEnabled(source: WebsiteScrapeSourceName) {
+	const config = WEBSITE_SCRAPER_CONFIG[source];
+	return !(`disabled` in config && config.disabled === true);
+}
+
 export function resolveWebsiteScrapePlan(args: string[]): WebsiteScrapePlan {
 	const { values, positionals } = parseArgs({
 		args,
@@ -55,17 +61,27 @@ export function resolveWebsiteScrapePlan(args: string[]): WebsiteScrapePlan {
 		}) as WebsiteScrapeSourceName[];
 
 	let targetSource: WebsiteScrapeSourceName | null = null;
+	let disabledTarget = false;
 	if (positionals.length > 0) {
 		const sourceArgLower = positionals[0].toLowerCase() as WebsiteScrapeSourceName;
 		if (WEBSITE_SCRAPE_SOURCES.includes(sourceArgLower)) {
 			targetSource = sourceArgLower;
+			if (!websiteScrapeSourceEnabled(sourceArgLower)) {
+				disabledTarget = true;
+				console.warn(
+					`Source ${sourceArgLower} is disabled in WEBSITE_SCRAPER_CONFIG (src/lib/commonWithScripts.ts). Remove disabled: true to run it again.`,
+				);
+			}
 		} else {
 			console.warn(`Invalid source argument: ${positionals[0]}. Valid sources are: ${WEBSITE_SCRAPE_SOURCES.join(`, `)}. Scraping all sources.`);
 		}
 	}
 
-	const sources = (targetSource ? [targetSource] : WEBSITE_SCRAPE_SOURCES)
-		.filter((source) => !excludedSources.includes(source));
+	const sources = disabledTarget
+		? []
+		: (targetSource ? [targetSource] : WEBSITE_SCRAPE_SOURCES).filter(
+				(source) => websiteScrapeSourceEnabled(source) && !excludedSources.includes(source),
+			);
 
 	return {
 		sources,
