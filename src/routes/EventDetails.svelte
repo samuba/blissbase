@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { browser } from "$app/env";
 	import {
 		calendarLocation,
 		formatAddress,
@@ -8,8 +9,9 @@
 		googleMapsSearchUrl,
 		type SupportedLocale,
 		resolveSupportedLocale,
-		formatDatesStr,
-		formatTimesStr,
+		formatEventSchedule,
+		validEventTimeZone,
+		DEFAULT_EVENT_TIME_ZONE,
 		withBlissbaseUtm,
 	} from "#lib/common.ts";
 	import PopOver from "#lib/components/PopOver.svelte";
@@ -34,6 +36,13 @@
 		event: UiEvent;
 		onShowEventForTag: (tag: string) => void;
 	} = $props();
+
+	const schedule = $derived(formatEventSchedule({
+		startAt: event.startAt,
+		endAt: event.endAt,
+		timezone: event.timezone,
+		locale: localeStore.locale,
+	}));
 
 	const isAuthor = $derived(user.id && event.authorId && user.id === event.authorId);
 
@@ -76,7 +85,10 @@
 	function getContactUrl(str: string | undefined) {
 		let contact = str ?? event.hostLink;
 		const authorLocale = resolveSupportedLocale(event.author?.locale);
-		const eventDate = event.startAt.toLocaleDateString(getLongLocale(authorLocale), { month: "short", day: "numeric", year: "numeric" });
+		const eventDate = event.startAt.toLocaleDateString(getLongLocale(authorLocale), {
+			timeZone: validEventTimeZone(event.timezone) ?? DEFAULT_EVENT_TIME_ZONE,
+			month: `short`, day: `numeric`, year: `numeric`,
+		});
 		const contactMessageText = /* @wc-include */ `Hallo, ich habe deinen Event '${event.name}' am ${eventDate} auf Blissbase.app gefunden und möchte gerne teilnehmen.`;
 		const contactMessage = encodeURIComponent(contactMessageText);
 		// using tg:// instead of https://t.me/ because t.me does not work properly with special characters like ( ' " etc. tg:// does but does not support umlaute...
@@ -260,11 +272,14 @@
 							>
 								<div class="text-md flex flex-col items-start font-medium">
 									<div class="flex items-center gap-2">
-										{formatDatesStr(event.startAt, event.endAt, localeStore.locale)}
+										{schedule.date}
+										{#if browser && schedule.differsFromDevice}
+											<small data-testid="venue-time-hint" class="text-base-content/65 text-xs font-normal">Ortszeit des Events</small>
+										{/if}
 										<i class="icon-[ph--calendar-plus] size-5"></i>
 									</div>
 									<div class="font-normal">
-										{formatTimesStr(event.startAt, event.endAt, localeStore.locale)}
+										{schedule.time}
 									</div>
 								</div>
 							</button>

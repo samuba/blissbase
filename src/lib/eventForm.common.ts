@@ -1,3 +1,4 @@
+import { DEFAULT_EVENT_TIME_ZONE } from "#lib/common.ts";
 import * as v from "valibot";
 import { knownTagSlugs } from "#lib/eventCategories.ts";
 import { galleryImageClaimsSchema, galleryImageOrderSchema } from "#lib/galleryImages.ts";
@@ -187,8 +188,8 @@ export function getEditEventInitialValues(event: EditEventSource) {
 		addressNote: event.addressNote ?? ``,
 		latitude: event.latitude == null ? `` : String(event.latitude),
 		longitude: event.longitude == null ? `` : String(event.longitude),
-		startAt: formatDateForLocalInputInTimeZone(event.startAt, event.timezone ?? DEFAULT_EVENT_FORM_TIME_ZONE),
-		endAt: event.endAt ? formatDateForLocalInputInTimeZone(event.endAt, event.timezone ?? DEFAULT_EVENT_FORM_TIME_ZONE) : ``,
+		startAt: formatDateForLocalInputInTimeZone(event.startAt, event.timezone ?? DEFAULT_EVENT_TIME_ZONE),
+		endAt: event.endAt ? formatDateForLocalInputInTimeZone(event.endAt, event.timezone ?? DEFAULT_EVENT_TIME_ZONE) : ``,
 		isOnline: event.attendanceMode === `online`,
 		isNotListed: !event.listed,
 		contact,
@@ -198,9 +199,6 @@ export function getEditEventInitialValues(event: EditEventSource) {
 		imageClaims: [],
 	};
 }
-
-/** Matches `formDataToDbData` default when `timeZone` is omitted (eventMutations.remote). */
-const DEFAULT_EVENT_FORM_TIME_ZONE = `Europe/Berlin`;
 
 /**
  * Formats an instant as `YYYY-MM-DDTHH:mm` in a fixed IANA timezone (stable on server for SSR).

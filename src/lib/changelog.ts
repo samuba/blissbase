@@ -1,6 +1,13 @@
 /** User-facing product changes, newest first. Skip days with nothing to say. */
 export const changelogEntries = [
 	{
+		date: `2026-12-07`,
+		items: [
+			/* @wc-include */ `Events zeigen Datum und Uhrzeit am Veranstaltungsort. Auch die Datumssuche richtet sich danach. Ein kleiner Hinweis erscheint, wenn deine Gerätezeit davon abweicht.`,
+			/* @wc-include */ `Neue Events aus Telegram und WhatsApp zeigen die Ortszeit, wenn Blissbase die Zeitzone des Veranstaltungsorts ermitteln kann.`,
+		],
+	},
+	{
 		date: `2026-12-06`,
 		items: [
 			/* @wc-include */ `Todo.Today-Events haben wieder einen Kontaktlink.`,

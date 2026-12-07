@@ -1,28 +1,23 @@
 <script lang="ts">
+	import { getDayOfWeek, Time, toCalendarDateTime, today } from "@internationalized/date";
 	import EventCard from "#lib/components/EventCard.svelte";
 	import { routes } from "#lib/routes.ts";
 	import type { UiEvent } from "#lib/server/events.ts";
 
-	function createPreviewDates() {
-		const today = new Date();
-		const daysUntilFriday = (5 - today.getDay() + 7) % 7 || 7;
-		const year = today.getFullYear();
-		const month = today.getMonth();
-		const day = today.getDate() + daysUntilFriday;
-		return {
-			startAt: new Date(year, month, day, 19, 30, 0, 0),
-			endAt: new Date(year, month, day, 22, 30, 0, 0),
-		};
-	}
-
-	const { startAt, endAt } = createPreviewDates();
+	// @wc-ignore
+	const timezone = `Asia/Makassar`;
+	const baliToday = today(timezone);
+	const daysUntilFriday = (4 - getDayOfWeek(baliToday, `de-DE`, `mon`) + 7) % 7 || 7;
+	const friday = baliToday.add({ days: daysUntilFriday });
+	const startAt = toCalendarDateTime(friday, new Time(19, 30)).toDate(timezone);
+	const endAt = toCalendarDateTime(friday, new Time(22, 30)).toDate(timezone);
 
 	const previewEvent: UiEvent = {
 		id: -1,
 		name: `Ecstatic Dance & Kakao`,
 		startAt,
 		endAt,
-		timezone: `Europe/Berlin`,
+		timezone,
 		address: [`Bamboo Shala`, `Ubud, Bali`],
 		addressNote: null,
 		price: `25 €`,

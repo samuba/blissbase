@@ -5,6 +5,7 @@ export interface TestEvent {
 	name?: string;
 	description?: string;
 	startAt?: string;
+	timezone?: string;
 	endAt?: string;
 	address?: string[];
 	price?: string;

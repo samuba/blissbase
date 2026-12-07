@@ -3,6 +3,7 @@ import {
 	calendarLocation,
 	deduplicateItems,
 	formatAddress,
+	formatEventSchedule,
 	formatDatesStr,
 	formatTimesStr,
 	generateSlug,
@@ -165,6 +166,43 @@ describe(`deduplicateItems`, () => {
 	it(`normalizes missing arrays to an empty array`, () => {
 		expect(deduplicateItems(undefined)).toEqual([]);
 		expect(deduplicateItems(null)).toEqual([]);
+	});
+});
+
+describe(`event-local schedules`, () => {
+	const schedule = { startAt: new Date(`2025-06-10T17:30:00Z`), locale: `de`, deviceTimeZone: `Europe/Berlin` };
+
+	it(`shows Bali's next calendar day and flags the difference from Berlin`, () => {
+		const result = formatEventSchedule({ ...schedule, timezone: `Asia/Makassar` });
+		expect(result).toEqual({ date: `Mi. 11. Juni 2025`, time: `01:30`, differsFromDevice: true });
+	});
+
+	it(`compares offsets on the event date, including daylight saving`, () => {
+		expect(formatEventSchedule({ ...schedule, timezone: `Africa/Johannesburg` }).differsFromDevice).toBe(false);
+		expect(
+			formatEventSchedule({ ...schedule, timezone: `Africa/Johannesburg`, startAt: new Date(`2025-12-10T17:30Z`) }).differsFromDevice,
+		).toBe(true);
+	});
+
+	it(`checks the end when the device changes clocks during the event`, () => {
+		const result = formatEventSchedule({
+			...schedule,
+			timezone: `Africa/Johannesburg`,
+			startAt: new Date(`2025-10-25T19:00Z`),
+			endAt: new Date(`2025-10-26T06:00Z`),
+		});
+		expect(result.time).toBe(`21:00 – 08:00`);
+		expect(result.differsFromDevice).toBe(true);
+	});
+
+	it(`uses the legacy Berlin default when the venue zone is missing or invalid`, () => {
+		for (const timezone of [null, `Unknown/Zone`]) {
+			expect(formatEventSchedule({ ...schedule, timezone, deviceTimeZone: `UTC` })).toEqual({
+				date: `Di. 10. Juni 2025`,
+				time: `19:30`,
+				differsFromDevice: false,
+			});
+		}
 	});
 });
 

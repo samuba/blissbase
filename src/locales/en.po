@@ -4676,11 +4676,6 @@ msgstr "Browse first"
 
 #: src/routes/hosts/+page.svelte
 #, ai
-msgid "Europe/Berlin"
-msgstr "Europe/Berlin"
-
-#: src/routes/hosts/+page.svelte
-#, ai
 msgid "Bamboo Shala"
 msgstr "Bamboo Shala"
 
@@ -4741,108 +4736,138 @@ msgid "Was hat sich bei Blissbase zuletzt geändert?"
 msgstr "What’s changed at Blissbase recently?"
 
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "Start (optional)"
-msgstr ""
+msgstr "Start (optional)"
 
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "Ende (optional)"
-msgstr ""
+msgstr "End (optional)"
 
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "tantra, ecstatic dance"
-msgstr ""
+msgstr "tantra, ecstatic dance"
 
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "Anpinnen bei diesen Suchbegriffen (kommagetrennt)"
-msgstr ""
+msgstr "Pin for these search terms (comma-separated)"
 
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "Badge DE"
-msgstr ""
+msgstr "Badge DE"
 
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "Badge EN"
-msgstr ""
+msgstr "Badge EN"
 
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "Anpinnen bei diesen Kategorien"
-msgstr ""
+msgstr "Pin for these categories"
 
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "Gespeichert"
-msgstr ""
+msgstr "Saved"
 
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "Speichern fehlgeschlagen"
-msgstr ""
+msgstr "Failed to save"
 
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "<0/> Speichern"
-msgstr ""
+msgstr "<0/> Save"
 
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "<0/> Editor’s Pick"
-msgstr ""
+msgstr "<0/> Editor’s Pick"
 
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "<0/> Oben in der Suche anpinnen"
-msgstr ""
+msgstr "<0/> Pin at the top of search results"
 
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "Wähle mindestens eine Regel: Suchradius, Kategorie oder Suchbegriff."
-msgstr ""
+msgstr "Choose at least one rule: search radius, category, or search term."
 
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "Das Ende darf nicht vor dem Start liegen."
-msgstr ""
+msgstr "The end date cannot be before the start date."
 
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "Wird nicht oben angepinnt."
-msgstr ""
+msgstr "Not pinned at the top."
 
 #. 0: selectedCategoryLabels; 1: formattedKeywords
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt oder nach {0} bzw. {1} gesucht wird."
-msgstr ""
+msgstr "Pinned at the top within the search radius (or with no location filter) when the event matches the search filters or when searching for {0} or {1}."
 
 #. 0: selectedCategoryLabels
 #. 0: formattedKeywords
 #: src/lib/components/EditorsPickAdmin.svelte
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt oder nach {0} gesucht wird."
-msgstr ""
+msgstr "Pinned at the top within the search radius (or with no location filter) when the event matches the search filters or when searching for {0}."
 
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt."
-msgstr ""
+msgstr "Pinned at the top within the search radius (or with no location filter) when the event matches the search filters."
 
 #. 0: selectedCategoryLabels; 1: formattedKeywords
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn nach {0} oder {1} gesucht wird."
-msgstr ""
+msgstr "Pinned at the top within the search radius (or with no location filter) when searching for {0} or {1}."
 
 #. 0: selectedCategoryLabels
 #. 0: formattedKeywords
 #: src/lib/components/EditorsPickAdmin.svelte
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn nach {0} gesucht wird."
-msgstr ""
+msgstr "Pinned at the top within the search radius (or with no location filter) when searching for {0}."
 
 #. 0: formattedStart; 1: formattedEnd
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "Aktiv vom {0} bis {1}."
-msgstr ""
+msgstr "Active from {0} to {1}."
 
 #. 0: formattedStart
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "Aktiv ab {0}."
-msgstr ""
+msgstr "Active from {0}."
 
 #. 0: formattedEnd
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "Aktiv bis {0}."
-msgstr ""
+msgstr "Active until {0}."
 
 #: src/lib/components/EditorsPickAdmin.svelte
+#, ai
 msgid "<0/> Anpinnen, wenn das Event zu den Suchfiltern passt (auch ohne Suchbegriff)"
-msgstr ""
+msgstr "<0/> Pin when the event matches the search filters (even without a search term)"
+
+#: src/lib/components/EventCard.svelte
+#: src/routes/EventDetails.svelte
+#, ai
+msgid "Ortszeit des Events"
+msgstr "Event local time"

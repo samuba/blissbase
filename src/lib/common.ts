@@ -1,3 +1,4 @@
+import { DateFormatter, fromDate, getLocalTimeZone, toCalendarDate } from "@internationalized/date";
 import type { MetaTagsProps } from "svelte-meta-tags";
 import { hasValidCoordinates } from "#lib/locationFilter.ts";
 import { WEBSITE_SCRAPE_SOURCE_URLS } from "#lib/commonWithScripts.ts";
@@ -38,123 +39,90 @@ export function getLongLocale(locale: string) {
 }
 
 export function formatDatesStr(start: Date | undefined, end: Date | undefined | null, locale: string, excludeCurrentYear = false): string {
-	if (!start) return "Date TBD";
-
-	const { dateString, dateRangeString, multiDayRangeEnd, shouldAddWeekday } = getEventDateFormat({
-		start,
-		end,
-		locale,
-		excludeCurrentYear,
-	});
-	let str = dateRangeString ?? dateString;
-	if (!dateRangeString && multiDayRangeEnd) str += ` – ${multiDayRangeEnd}`;
-
-	if (!shouldAddWeekday) return str;
-	const weekday = formatWeekday(start, locale);
-	return `${weekday} ${str}`;
+	return start
+		? formatEventSchedule({ startAt: start, endAt: end, locale, excludeCurrentYear, timezone: getLocalTimeZone() }).date
+		: `Date TBD`;
 }
 
 export function formatTimesStr(start: Date | undefined, end: Date | undefined | null, locale: string): string {
-	if (!start) return "TBD";
+	return start ? formatEventSchedule({ startAt: start, endAt: end, locale, timezone: getLocalTimeZone() }).time : `TBD`;
+}
 
+export const DEFAULT_EVENT_TIME_ZONE = `Europe/Berlin`;
+
+export function validEventTimeZone(timeZone: string | null | undefined) {
+	if (!timeZone) return undefined;
+	try {
+		return new DateFormatter(`en`, { timeZone }).resolvedOptions().timeZone;
+	} catch {
+		return undefined;
+	}
+}
+
+export function formatEventSchedule({
+	startAt,
+	endAt,
+	timezone,
+	locale,
+	excludeCurrentYear = false,
+	deviceTimeZone = getLocalTimeZone(),
+}: {
+	startAt: Date;
+	endAt?: Date | null;
+	timezone?: string | null;
+	locale: string;
+	excludeCurrentYear?: boolean;
+	deviceTimeZone?: string;
+}) {
+	const eventTimeZone = validEventTimeZone(timezone);
+	const timeZone = eventTimeZone ?? DEFAULT_EVENT_TIME_ZONE;
+	const start = fromDate(startAt, timeZone);
+	const end = endAt && fromDate(endAt, timeZone);
+	const today = toCalendarDate(fromDate(new Date(), timeZone));
+	const daysFromToday = toCalendarDate(start).compare(today);
+	const daysUntilEnd = end ? toCalendarDate(end).compare(toCalendarDate(start)) : 0;
+	const multiDay = daysUntilEnd !== 0 && !(daysUntilEnd === 1 && end && end.hour < 12);
 	const longLocale = getLongLocale(locale);
-	const { endsOnSameDayOrBeforeNoonNextDay, multiDayRangeEnd } = getEventDateFormat({ start, end, locale });
-
-	if (multiDayRangeEnd) return "";
-	if (isMidnight(start) && (!end || isMidnight(end))) return "";
-
-	const startTime = start.toLocaleTimeString(longLocale, { timeStyle: "short" });
-
-	if (end && endsOnSameDayOrBeforeNoonNextDay) {
-		const endTime = end.toLocaleTimeString(longLocale, { timeStyle: "short" });
-		return `${startTime} – ${endTime}`;
-	}
-
-	return startTime;
-}
-
-/**
- * Calculates date range display details for date and time-only formatters.
- * @example getEventDateFormat({ start: new Date('2025-06-10'), end: new Date('2025-06-12'), locale: 'de', excludeCurrentYear: false })
- */
-function getEventDateFormat(args: { start: Date; end: Date | undefined | null; locale: string; excludeCurrentYear?: boolean }) {
-	const { start, end, locale, excludeCurrentYear = false } = args;
-	const now = new Date();
-	const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-	const eventStartDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-	const diffTime = eventStartDay.getTime() - today.getTime();
-	const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
-	const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
-
-	const isRelativeDate = diffDays === 1 || diffDays === 0 || diffDays === -1;
-	let dateString: string;
-	if (isRelativeDate) {
-		const relativeDate = rtf.format(diffDays, "day");
-		// Capitalize first letter for German "Gestern", "Heute", "Morgen"
-		dateString = relativeDate.charAt(0).toUpperCase() + relativeDate.slice(1);
+	const dateFormatter = (excludeYear: boolean) =>
+		new DateFormatter(longLocale, {
+			timeZone,
+			day: `numeric`,
+			month: `short`,
+			year: excludeYear ? undefined : `numeric`,
+		});
+	const omitStartYear = excludeCurrentYear && today.year === start.year;
+	const omitEndYear = excludeCurrentYear && today.year === end?.year;
+	let date: string;
+	if (Math.abs(daysFromToday) <= 1) {
+		const relative = new Intl.RelativeTimeFormat(locale, { numeric: `auto` }).format(daysFromToday, `day`);
+		date = relative.charAt(0).toUpperCase() + relative.slice(1);
+		if (multiDay && endAt) date += ` – ${dateFormatter(omitEndYear).format(endAt)}`;
 	} else {
-		dateString = getDateFormatter({ locale, excludeYear: shouldExcludeYear({ date: start, today, excludeCurrentYear }) }).format(start);
+		let weekday = startAt.toLocaleDateString(longLocale, { timeZone, weekday: `short` });
+		if ([`de`, `en`].includes(locale) && !weekday.endsWith(`.`)) weekday += `.`;
+		const dates =
+			multiDay && endAt
+				? formatDateRange(dateFormatter(omitStartYear && omitEndYear), startAt, endAt)
+				: dateFormatter(omitStartYear).format(startAt);
+		date = `${weekday} ${dates}`;
 	}
 
-	let endsOnSameDayOrBeforeNoonNextDay = false;
-	let multiDayRangeEnd: string | undefined;
-	let dateRangeString: string | undefined;
-
-	if (end) {
-		const startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-		const endDay = new Date(end.getFullYear(), end.getMonth(), end.getDate());
-		const nextDayStart = new Date(startDay.getTime() + 24 * 60 * 60 * 1000);
-
-		// Check if end is on the same day as start OR if end is on the next day and before noon
-		endsOnSameDayOrBeforeNoonNextDay =
-			startDay.getTime() === endDay.getTime() || (endDay.getTime() === nextDayStart.getTime() && end.getHours() < 12);
-
-		if (!endsOnSameDayOrBeforeNoonNextDay) {
-			const dateFormatter = getDateFormatter({
-				locale,
-				excludeYear: shouldExcludeYear({ date: end, today, excludeCurrentYear }),
-			});
-			multiDayRangeEnd = dateFormatter.format(end);
-			if (!isRelativeDate) {
-				const dateRangeFormatter = getDateFormatter({
-					locale,
-					excludeYear:
-						shouldExcludeYear({ date: start, today, excludeCurrentYear }) && shouldExcludeYear({ date: end, today, excludeCurrentYear }),
-				});
-				dateRangeString = formatDateRange(dateRangeFormatter, start, end);
-			}
-		}
+	let time = ``;
+	if (!multiDay && (start.hour || start.minute || end?.hour || end?.minute)) {
+		const formatter = new DateFormatter(longLocale, { timeZone, timeStyle: `short` });
+		time = formatter.format(startAt);
+		if (endAt) time += ` – ${formatter.format(endAt)}`;
 	}
-
-	const shouldAddWeekday = diffDays !== 0 && diffDays !== 1 && diffDays !== -1;
-
-	return { dateString, dateRangeString, diffDays, endsOnSameDayOrBeforeNoonNextDay, multiDayRangeEnd, shouldAddWeekday };
-}
-
-function isMidnight(date: Date) {
-	return date.getHours() === 0 && date.getMinutes() === 0;
-}
-
-function formatWeekday(date: Date, locale: string) {
-	const weekday = date.toLocaleDateString(getLongLocale(locale), { weekday: "short" });
-	if (!["de", "en"].includes(locale) || weekday.endsWith(".")) return weekday;
-	return `${weekday}.`;
+	const differsFromDevice =
+		Boolean(eventTimeZone) &&
+		timeZone !== deviceTimeZone &&
+		(start.offset !== fromDate(startAt, deviceTimeZone).offset ||
+			Boolean(end && endAt && end.offset !== fromDate(endAt, deviceTimeZone).offset));
+	return { date, time, differsFromDevice };
 }
 
 function formatDateRange(dateFormatter: Intl.DateTimeFormat, start: Date, end: Date) {
 	return dateFormatter.formatRange(start, end).replace(/[\u2009\u202f]\u2013[\u2009\u202f]/u, " – ");
-}
-
-function getDateFormatter(args: { locale: string; excludeYear: boolean }) {
-	const { locale, excludeYear } = args;
-	const longLocale = getLongLocale(locale);
-	if (!excludeYear) return new Intl.DateTimeFormat(longLocale, { day: "numeric", month: "short", year: "numeric" });
-	return new Intl.DateTimeFormat(longLocale, { day: "numeric", month: "short" });
-}
-
-function shouldExcludeYear(args: { date: Date; today: Date; excludeCurrentYear: boolean }) {
-	const { date, today, excludeCurrentYear } = args;
-	return excludeCurrentYear && date.getFullYear() === today.getFullYear();
 }
 
 export function toAddressLines(address: string | undefined) {

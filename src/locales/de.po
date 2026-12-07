@@ -4480,10 +4480,6 @@ msgid "Erst mal stöbern"
 msgstr "Erst mal stöbern"
 
 #: src/routes/hosts/+page.svelte
-msgid "Europe/Berlin"
-msgstr "Europe/Berlin"
-
-#: src/routes/hosts/+page.svelte
 msgid "Bamboo Shala"
 msgstr "Bamboo Shala"
 
@@ -4638,3 +4634,8 @@ msgstr "Aktiv bis {0}."
 #: src/lib/components/EditorsPickAdmin.svelte
 msgid "<0/> Anpinnen, wenn das Event zu den Suchfiltern passt (auch ohne Suchbegriff)"
 msgstr "<0/> Anpinnen, wenn das Event zu den Suchfiltern passt (auch ohne Suchbegriff)"
+
+#: src/lib/components/EventCard.svelte
+#: src/routes/EventDetails.svelte
+msgid "Ortszeit des Events"
+msgstr "Ortszeit des Events"

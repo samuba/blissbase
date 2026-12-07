@@ -1,11 +1,11 @@
 import { db, s } from "#lib/server/db.ts";
 import { asc, count, gte, or, and, lt, isNotNull, lte, gt, sql, desc, eq, inArray, arrayOverlaps } from "drizzle-orm";
-import { today as getToday, parseDate, CalendarDate } from "@internationalized/date";
+import { today as getToday, parseDate, CalendarDate, fromDate, toCalendarDate } from "@internationalized/date";
 import { reverseGeocodeCityCached } from "#lib/server/google.ts";
 import { resolveFilterCoordinates } from "#lib/server/locationDistance.ts";
 import { largerDistanceValues, sanitizeLocationParams, WIDER_RADIUS_EVENT_THRESHOLD } from "#lib/locationFilter.ts";
 import type { InsertEvent } from "#lib/types.ts";
-import { escapeRegex, splitSearchWords, type Modify } from "#lib/common.ts";
+import { escapeRegex, splitSearchWords, DEFAULT_EVENT_TIME_ZONE, type Modify } from "#lib/common.ts";
 import { resolveEventSourceFilter } from "#lib/commonWithScripts.ts";
 import { isProperDisplayName } from "#lib/displayName.ts";
 import { EDITORS_PICK_LIMIT, editorsPickFromColumns, isEditorsPickPinned } from "#lib/editorsPick.ts";
@@ -43,7 +43,8 @@ export const eventWith = {
  * Returns events that match ALL of the following conditions:
  *
  * 1. **Date Range**: Events that fall within the specified date range
- *    - An explicit startDate or endDate matches events whose start falls in that Europe/Berlin calendar range
+ *    - An explicit startDate or endDate matches events whose start falls on that calendar day at the venue. Missing or invalid zones use Europe/Berlin
+ *    - Events that only run through the range, without starting in it, are excluded
  *    - With no dates, the upcoming list also includes events already underway
  *    - Current and future ranges include ongoing events until 30% of their duration has elapsed, capped at 32 hours
  *    - Events without an end time use a default duration of four hours
@@ -159,7 +160,7 @@ async function buildEventQueryContext(params: LoadEventsParams) {
 	const sanitizedParams = sanitizeLocationParams(params);
 	const { plzCity, distance, lat, lng, searchTerm, onlyOnlineEvents } = sanitizedParams;
 	const categorySlugs = uniqueCategorySlugs(params.categorySlugs);
-	const timeZone = "Europe/Berlin";
+	const timeZone = DEFAULT_EVENT_TIME_ZONE;
 	const today = getToday(timeZone);
 	const startCalDate = params.startDate ? parseDate(params.startDate) : new CalendarDate(today.year, today.month, today.day);
 	const endCalDate = params.endDate ? parseDate(params.endDate) : startCalDate.add({ years: 99 });
@@ -179,8 +180,8 @@ async function buildEventQueryContext(params: LoadEventsParams) {
 	let attendanceMode: AttendanceMode | null = params.attendanceMode ?? null;
 	if (onlyOnlineEvents) attendanceMode = "online"; // remove after some time
 
-	// Check if the entire date range is in the past
-	const isHistoricalRange = endDate <= relevanceAt;
+	// A range that ends before today in Berlin is history, so the elapsed-time cap does not apply.
+	const isHistoricalRange = endCalDate.compare(toCalendarDate(fromDate(relevanceAt, timeZone))) < 0;
 
 	const effectiveEndAt = sql`COALESCE(${s.events.endAt}, ${s.events.startAt} + interval '4 hours')`;
 	const maxElapsed = sql`LEAST(0.3 * (${effectiveEndAt} - ${s.events.startAt}), interval '32 hours')`;
@@ -209,10 +210,19 @@ async function buildEventQueryContext(params: LoadEventsParams) {
 		gt(s.events.endAt, endDate),
 		isHistoricalRange ? undefined : stillRelevantCondition,
 	);
-	// A chosen day or range is about when an event starts. The default upcoming list has no dates
-	// and still includes events that started earlier and are still running.
+	// A chosen day or range is the venue's calendar day of the start. Timestamp columns store UTC
+	// with no offset, so this also keeps the last hour of a 25-hour local day. The default
+	// upcoming list has no dates and still includes events that started earlier and are still running.
 	const hasExplicitDateFilter = Boolean(params.startDate || params.endDate);
-	const dateCondition = hasExplicitDateFilter ? startsInRange : or(startsInRange, endsInRange, spansRange);
+	const zone = sql`CASE WHEN ${s.events.timezone} IN (SELECT name FROM pg_timezone_names)
+		THEN ${s.events.timezone} ELSE ${DEFAULT_EVENT_TIME_ZONE}::text END`;
+	const localStartDay = sql`(${s.events.startAt} AT TIME ZONE 'UTC' AT TIME ZONE ${zone})::date`;
+	const startsOnSelectedDays = and(
+		sql`${localStartDay} >= ${startCalDate.toString()}::date`,
+		sql`${localStartDay} <= ${endCalDate.toString()}::date`,
+		isHistoricalRange ? undefined : stillRelevantCondition,
+	);
+	const dateCondition = hasExplicitDateFilter ? startsOnSelectedDays : or(startsInRange, endsInRange, spansRange);
 	// Already implied by stillRelevantCondition (maxElapsed caps at 32h). Repeated outside the OR so Postgres can bound
 	// the (listed, start_at) index scan; otherwise ORDER BY start_at LIMIT walks every past listed event first.
 	const relevantStartBound = isHistoricalRange ? undefined : gte(s.events.startAt, new Date(relevanceAt.getTime() - 32 * 60 * 60 * 1000));
