@@ -4739,3 +4739,110 @@ msgstr "If you’re interested in what’s changed recently or what we’re work
 #, ai
 msgid "Was hat sich bei Blissbase zuletzt geändert?"
 msgstr "What’s changed at Blissbase recently?"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Start (optional)"
+msgstr ""
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Ende (optional)"
+msgstr ""
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "tantra, ecstatic dance"
+msgstr ""
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Anpinnen bei diesen Suchbegriffen (kommagetrennt)"
+msgstr ""
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Badge DE"
+msgstr ""
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Badge EN"
+msgstr ""
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Anpinnen bei diesen Kategorien"
+msgstr ""
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Gespeichert"
+msgstr ""
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Speichern fehlgeschlagen"
+msgstr ""
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "<0/> Speichern"
+msgstr ""
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "<0/> Editor’s Pick"
+msgstr ""
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "<0/> Oben in der Suche anpinnen"
+msgstr ""
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Wähle mindestens eine Regel: Suchradius, Kategorie oder Suchbegriff."
+msgstr ""
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Das Ende darf nicht vor dem Start liegen."
+msgstr ""
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Wird nicht oben angepinnt."
+msgstr ""
+
+#. 0: selectedCategoryLabels; 1: formattedKeywords
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt oder nach {0} bzw. {1} gesucht wird."
+msgstr ""
+
+#. 0: selectedCategoryLabels
+#. 0: formattedKeywords
+#: src/lib/components/EditorsPickAdmin.svelte
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt oder nach {0} gesucht wird."
+msgstr ""
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt."
+msgstr ""
+
+#. 0: selectedCategoryLabels; 1: formattedKeywords
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn nach {0} oder {1} gesucht wird."
+msgstr ""
+
+#. 0: selectedCategoryLabels
+#. 0: formattedKeywords
+#: src/lib/components/EditorsPickAdmin.svelte
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn nach {0} gesucht wird."
+msgstr ""
+
+#. 0: formattedStart; 1: formattedEnd
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Aktiv vom {0} bis {1}."
+msgstr ""
+
+#. 0: formattedStart
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Aktiv ab {0}."
+msgstr ""
+
+#. 0: formattedEnd
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Aktiv bis {0}."
+msgstr ""
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "<0/> Anpinnen, wenn das Event zu den Suchfiltern passt (auch ohne Suchbegriff)"
+msgstr ""

@@ -52,6 +52,14 @@
 		language: `de`,
 		authorId: null,
 		spotlight: null,
+		editorsPick: false,
+		editorsPickStartsAt: null,
+		editorsPickEndsAt: null,
+		editorsPickRadius: undefined,
+		editorsPickCategorySlugs: undefined,
+		editorsPickKeywords: undefined,
+		editorsPickBadgeDe: null,
+		editorsPickBadgeEn: null,
 		author: undefined,
 	};
 </script>

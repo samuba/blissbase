@@ -4531,3 +4531,110 @@ msgstr "Wenn dich interessiert, was sich kürzlich geändert hat oder woran wir 
 #: src/routes/faq/+page.svelte
 msgid "Was hat sich bei Blissbase zuletzt geändert?"
 msgstr "Was hat sich bei Blissbase zuletzt geändert?"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Start (optional)"
+msgstr "Start (optional)"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Ende (optional)"
+msgstr "Ende (optional)"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "tantra, ecstatic dance"
+msgstr "tantra, ecstatic dance"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Anpinnen bei diesen Suchbegriffen (kommagetrennt)"
+msgstr "Anpinnen bei diesen Suchbegriffen (kommagetrennt)"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Badge DE"
+msgstr "Badge DE"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Badge EN"
+msgstr "Badge EN"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Anpinnen bei diesen Kategorien"
+msgstr "Anpinnen bei diesen Kategorien"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Gespeichert"
+msgstr "Gespeichert"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Speichern fehlgeschlagen"
+msgstr "Speichern fehlgeschlagen"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "<0/> Speichern"
+msgstr "<0/> Speichern"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "<0/> Editor’s Pick"
+msgstr "<0/> Editor’s Pick"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "<0/> Oben in der Suche anpinnen"
+msgstr "<0/> Oben in der Suche anpinnen"
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Wähle mindestens eine Regel: Suchradius, Kategorie oder Suchbegriff."
+msgstr "Wähle mindestens eine Regel: Suchradius, Kategorie oder Suchbegriff."
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Das Ende darf nicht vor dem Start liegen."
+msgstr "Das Ende darf nicht vor dem Start liegen."
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Wird nicht oben angepinnt."
+msgstr "Wird nicht oben angepinnt."
+
+#. 0: selectedCategoryLabels; 1: formattedKeywords
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt oder nach {0} bzw. {1} gesucht wird."
+msgstr "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt oder nach {0} bzw. {1} gesucht wird."
+
+#. 0: selectedCategoryLabels
+#. 0: formattedKeywords
+#: src/lib/components/EditorsPickAdmin.svelte
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt oder nach {0} gesucht wird."
+msgstr "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt oder nach {0} gesucht wird."
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt."
+msgstr "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn das Event zu den Suchfiltern passt."
+
+#. 0: selectedCategoryLabels; 1: formattedKeywords
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn nach {0} oder {1} gesucht wird."
+msgstr "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn nach {0} oder {1} gesucht wird."
+
+#. 0: selectedCategoryLabels
+#. 0: formattedKeywords
+#: src/lib/components/EditorsPickAdmin.svelte
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn nach {0} gesucht wird."
+msgstr "Wird im Suchradius (oder ohne Ortsfilter) oben angepinnt, wenn nach {0} gesucht wird."
+
+#. 0: formattedStart; 1: formattedEnd
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Aktiv vom {0} bis {1}."
+msgstr "Aktiv vom {0} bis {1}."
+
+#. 0: formattedStart
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Aktiv ab {0}."
+msgstr "Aktiv ab {0}."
+
+#. 0: formattedEnd
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "Aktiv bis {0}."
+msgstr "Aktiv bis {0}."
+
+#: src/lib/components/EditorsPickAdmin.svelte
+msgid "<0/> Anpinnen, wenn das Event zu den Suchfiltern passt (auch ohne Suchbegriff)"
+msgstr "<0/> Anpinnen, wenn das Event zu den Suchfiltern passt (auch ohne Suchbegriff)"

@@ -8,6 +8,7 @@ import {
 	attendanceModesForFilter,
 } from "./events";
 import { generateSlug } from "#lib/common.ts";
+import { editorsPickFromColumns, editorsPickToColumns, type EditorsPick } from "#lib/editorsPick.ts";
 import { db, s } from "./db";
 import { eq } from "drizzle-orm";
 
@@ -373,6 +374,30 @@ describe("Events Module - Happy Flow Tests", () => {
 			const [reupserted] = await upsertEvents([createTestEvent({ ...event, listed: true, unlistReason: null })]);
 			expect(reupserted.listed).toBe(false);
 			expect(reupserted.unlistReason).toBe(`jev_not_conscious`);
+		});
+
+		it("should keep admin-set editorsPick and spotlight on conflicting upserts", async () => {
+			const event = { name: "Rescraped Pick", startAt: new Date("2024-12-24T19:00:00Z"), endAt: new Date("2024-12-24T22:00:00Z"), slug: "" };
+			const editorsPick = {
+				startsAt: `2024-12-20T00:00:00.000Z`,
+				endsAt: `2024-12-30T00:00:00.000Z`,
+				radius: true,
+				categorySlugs: [`dance`],
+				keywords: [`tantra`],
+				badgeDe: `Unser Tipp`,
+				badgeEn: `Our tip`,
+			} satisfies EditorsPick;
+
+			const [inserted] = await upsertEvents([createTestEvent(event)]);
+			await db
+				.update(s.events)
+				.set({ ...editorsPickToColumns(editorsPick), spotlight: `promo` })
+				.where(eq(s.events.id, inserted.id));
+
+			const [rescraped] = await upsertEvents([createTestEvent({ ...event, description: `Updated by scraper` })]);
+			expect(rescraped.description).toBe(`Updated by scraper`);
+			expect(editorsPickFromColumns(rescraped)).toEqual(editorsPick);
+			expect(rescraped.spotlight).toBe(`promo`);
 		});
 
 		it("should set unlistReason when upserting an unlisted event and clear it when listed", async () => {
@@ -2138,6 +2163,129 @@ describe("Events Module - Happy Flow Tests", () => {
 				// This is a limitation of the test setup - distance sorting works in production
 				expect(result.events[0].name).toBe("Far Event");
 				expect(result.events[1].name).toBe("Close Event");
+			});
+		});
+
+		describe("Editor's picks", () => {
+			const berlin = { lat: 52.52, lng: 13.405 };
+			const radiusPick = {
+				startsAt: null,
+				endsAt: null,
+				radius: true,
+				categorySlugs: [],
+				keywords: [],
+				badgeDe: null,
+				badgeEn: null,
+			} satisfies EditorsPick;
+
+			async function insertEvent({
+				name,
+				editorsPick,
+				minutesFromNow = 0,
+				...overrides
+			}: { name: string; editorsPick?: EditorsPick; minutesFromNow?: number } & Record<string, unknown>) {
+				const [event] = await upsertEvents([
+					createTestEvent({
+						name,
+						slug: ``,
+						sourceUrl: `https://example.com/${encodeURIComponent(name)}`,
+						startAt: new Date(Date.now() + 24 * 60 * 60 * 1000 + minutesFromNow * 60_000),
+						endAt: null,
+						...overrides,
+					}),
+				]);
+				if (editorsPick) await db.update(s.events).set(editorsPickToColumns(editorsPick)).where(eq(s.events.id, event.id));
+			}
+
+			async function fetchPinned(params: Parameters<typeof fetchEventsWithRadiusFallback>[0]) {
+				const result = prepareEventsResultForUi(await fetchEventsWithRadiusFallback({ ...berlin, distance: `50`, ...params }));
+				return {
+					pinned: result.pinnedEvents.map((event) => event.name),
+					organic: result.events.map((event) => event.name),
+					distance: result.pagination.distance,
+					extendedFromDistance: result.pagination.extendedFromDistance,
+				};
+			}
+
+			it("pins an in-radius pick and leaves the organic list untouched", async () => {
+				await insertEvent({ name: "Pick", editorsPick: { ...radiusPick, keywords: [`secret-kw`], categorySlugs: [`tantra`] } });
+				await insertEvent({ name: "Normal", minutesFromNow: 1 });
+
+				const uiResult = prepareEventsResultForUi(await fetchEventsWithRadiusFallback({ ...berlin, distance: `50` }));
+				expect(uiResult.pinnedEvents.map((event) => event.name)).toEqual([`Pick`]);
+				expect(uiResult.events.map((event) => event.name)).toEqual([`Pick`, `Normal`]);
+
+				const [pinnedCard] = uiResult.pinnedEvents;
+				expect(pinnedCard.editorsPick).toBe(true);
+				expect(pinnedCard.editorsPickRadius).toBeUndefined();
+				expect(pinnedCard.editorsPickCategorySlugs).toBeUndefined();
+				expect(pinnedCard.editorsPickKeywords).toBeUndefined();
+			});
+
+			it("pins only inside the active radius, and still pins when no location is set", async () => {
+				await insertEvent({ name: "Far Pick", latitude: 53.65, editorsPick: { ...radiusPick, keywords: [`circle`] } });
+				await insertEvent({ name: "Near Normal" });
+
+				expect((await fetchPinned({})).pinned).toEqual([]);
+				expect((await fetchPinned({ searchTerm: `circle` })).pinned).toEqual([]);
+				expect((await fetchPinned({ distance: `150` })).pinned).toEqual([`Far Pick`]);
+
+				const withoutLocation = await fetchPinned({ lat: null, lng: null, distance: null });
+				expect(withoutLocation.pinned).toEqual([`Far Pick`]);
+
+				const withoutLocationKeyword = await fetchPinned({ lat: null, lng: null, distance: null, searchTerm: `circle` });
+				expect(withoutLocationKeyword.pinned).toEqual([`Far Pick`]);
+			});
+
+			it("caps pins at 3 in organic order and only returns them on page 1", async () => {
+				for (const index of [3, 1, 4, 2]) {
+					await insertEvent({ name: `Pick ${index}`, minutesFromNow: index, editorsPick: radiusPick });
+				}
+
+				expect((await fetchPinned({})).pinned).toEqual([`Pick 1`, `Pick 2`, `Pick 3`]);
+				expect((await fetchPinned({ page: 2, limit: 2 })).pinned).toEqual([]);
+			});
+
+			it("needs an organic match for radius picks but not for keyword or category targeting", async () => {
+				await insertEvent({ name: "Breathwork Session", editorsPick: radiusPick });
+				await insertEvent({
+					name: "Evening Circle",
+					minutesFromNow: 1,
+					editorsPick: { ...radiusPick, radius: false, keywords: [`tantra`], categorySlugs: [`dance`] },
+				});
+
+				expect((await fetchPinned({})).pinned).toEqual([`Breathwork Session`]);
+				expect((await fetchPinned({ searchTerm: `breathwork` })).pinned).toEqual([`Breathwork Session`]);
+
+				const tantra = await fetchPinned({ searchTerm: `tantra` });
+				expect(tantra.pinned).toEqual([`Evening Circle`]);
+				expect(tantra.organic).toEqual([]);
+
+				expect((await fetchPinned({ categorySlugs: [`dance`] })).pinned).toEqual([`Evening Circle`]);
+				expect((await fetchPinned({ searchTerm: `Tanz` })).pinned).toEqual([`Evening Circle`]);
+				expect((await fetchPinned({ categorySlugs: [`tantra`] })).pinned).toEqual([`Evening Circle`]);
+			});
+
+			it("does not widen the radius past a keyword pick inside it", async () => {
+				await insertEvent({ name: "Evening Circle", editorsPick: { ...radiusPick, radius: false, keywords: [`tantra`] } });
+				await insertEvent({ name: "Tantra Abend", latitude: 53.24 });
+
+				const result = await fetchPinned({ searchTerm: `tantra` });
+
+				expect(result.pinned).toEqual([`Evening Circle`]);
+				expect(result.organic).toEqual([]);
+				expect(result.distance).toBe(`50`);
+				expect(result.extendedFromDistance).toBeNull();
+			});
+
+			it("pins inside the widened radius when the selected radius is empty", async () => {
+				await insertEvent({ name: "Far Pick", latitude: 53.24, editorsPick: radiusPick });
+
+				const result = await fetchPinned({});
+
+				expect(result.distance).toBe(`100`);
+				expect(result.extendedFromDistance).toBe(`50`);
+				expect(result.pinned).toEqual([`Far Pick`]);
 			});
 		});
 

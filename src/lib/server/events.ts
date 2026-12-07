@@ -5,9 +5,10 @@ import { reverseGeocodeCityCached } from "#lib/server/google.ts";
 import { resolveFilterCoordinates } from "#lib/server/locationDistance.ts";
 import { largerDistanceValues, sanitizeLocationParams, WIDER_RADIUS_EVENT_THRESHOLD } from "#lib/locationFilter.ts";
 import type { InsertEvent } from "#lib/types.ts";
-import { escapeRegex, type Modify } from "#lib/common.ts";
+import { escapeRegex, splitSearchWords, type Modify } from "#lib/common.ts";
 import { resolveEventSourceFilter } from "#lib/commonWithScripts.ts";
 import { isProperDisplayName } from "#lib/displayName.ts";
+import { EDITORS_PICK_LIMIT, editorsPickFromColumns, isEditorsPickPinned } from "#lib/editorsPick.ts";
 import * as v from "valibot";
 import {
 	eventCategorySlugs,
@@ -93,15 +94,21 @@ export async function fetchEvents(params: LoadEventsParams) {
  * (or the first larger step with any events) via a single `LIMIT 15` distance probe, then
  * run one query for that radius. Returns the widened radius in `pagination.distance` and
  * records the empty starting radius in `pagination.extendedFromDistance`.
+ * Editor's picks pinned inside the selected radius count as results, so the radius never widens past them.
+ * Pin candidates and the primary organic query run in parallel; widen still waits on both.
  */
 export async function fetchEventsWithRadiusFallback(params: LoadEventsParams) {
 	const context = await buildEventQueryContext(params);
-	const canWiden =
+	const mayWiden =
 		context.page === 1 && Boolean(context.distance) && Boolean(context.geocodedCoords) && context.attendanceMode !== `online`;
 
-	const primary = await executeEventsQuery({ context, distance: context.distance, resolveCityName: !canWiden });
+	const [pinnedInRadius, primary] = await Promise.all([
+		fetchEditorsPicks({ context, distance: context.distance }),
+		executeEventsQuery({ context, distance: context.distance, resolveCityName: !mayWiden }),
+	]);
 
-	if (!canWiden || (primary.pagination.totalEvents ?? 0) > 0) {
+	const allowWiden = mayWiden && !pinnedInRadius.length;
+	if (!allowWiden || (primary.pagination.totalEvents ?? 0) > 0) {
 		const plzCity = primary.pagination.plzCity ?? (await resolveCityNameForContext(context));
 		return {
 			...primary,
@@ -110,6 +117,7 @@ export async function fetchEventsWithRadiusFallback(params: LoadEventsParams) {
 				plzCity,
 				extendedFromDistance: null as string | null,
 			},
+			pinnedEvents: pinnedInRadius,
 		};
 	}
 
@@ -128,10 +136,14 @@ export async function fetchEventsWithRadiusFallback(params: LoadEventsParams) {
 				plzCity,
 				extendedFromDistance: null as string | null,
 			},
+			pinnedEvents: pinnedInRadius,
 		};
 	}
 
-	const widened = await executeEventsQuery({ context, distance: nextDistance, resolveCityName: true });
+	const [pinnedEvents, widened] = await Promise.all([
+		fetchEditorsPicks({ context, distance: nextDistance }),
+		executeEventsQuery({ context, distance: nextDistance, resolveCityName: true }),
+	]);
 	return {
 		...widened,
 		pagination: {
@@ -139,6 +151,7 @@ export async function fetchEventsWithRadiusFallback(params: LoadEventsParams) {
 			distance: nextDistance,
 			extendedFromDistance: selectedDistance as string | null,
 		},
+		pinnedEvents,
 	};
 }
 
@@ -250,16 +263,11 @@ async function buildEventQueryContext(params: LoadEventsParams) {
 		}
 	}
 
+	// Search and category form the organic match; keyword/category-targeted editor's picks can be pinned without it.
+	const matchConditions: typeof baseConditions = [];
+
 	if (searchTerm && searchTerm.trim() !== "") {
-		// Split by spaces but keep quoted phrases together
-		const searchWords =
-			searchTerm
-				.trim()
-				.match(/(?:[^\s"]+|"[^"]*")+/g)
-				?.map(
-					(word) => word.replace(/^"|"$/g, ""), // Remove surrounding quotes
-				)
-				.filter(Boolean) || [];
+		const searchWords = splitSearchWords(searchTerm);
 
 		// For each word, create a condition that checks all searchable fields
 		const wordConditions = searchWords.map((word) => {
@@ -276,7 +284,7 @@ async function buildEventQueryContext(params: LoadEventsParams) {
 
 		if (wordConditions.length) {
 			const searchTermCondition = or(...wordConditions);
-			baseConditions.push(searchTermCondition);
+			matchConditions.push(searchTermCondition);
 		}
 	}
 
@@ -303,7 +311,7 @@ async function buildEventQueryContext(params: LoadEventsParams) {
 			categoryConditions.push(sql`COALESCE(cardinality(${s.events.tagSlugs}), 0) = 0`);
 		}
 
-		baseConditions.push(categoryConditions.length ? or(...categoryConditions) : sql`false`);
+		matchConditions.push(categoryConditions.length ? or(...categoryConditions) : sql`false`);
 	}
 
 	return {
@@ -325,7 +333,9 @@ async function buildEventQueryContext(params: LoadEventsParams) {
 		attendanceMode,
 		relevanceAtIso,
 		geocodedCoords,
-		baseConditions,
+		scopeConditions: baseConditions,
+		matchCondition: and(...matchConditions),
+		baseConditions: [...baseConditions, ...matchConditions],
 		orderByClause,
 	};
 }
@@ -347,9 +357,7 @@ async function executeEventsQuery(args: {
 	const allConditions = [...context.baseConditions];
 
 	if (geocodedCoords && distance) {
-		const distanceMeters = parseFloat(distance) * 1000;
-		const proximityCondition = sql`earth_distance(ll_to_earth(${s.events.latitude}, ${s.events.longitude}), ll_to_earth(${geocodedCoords.lat}, ${geocodedCoords.lng})) <= ${distanceMeters} AND ${s.events.latitude} IS NOT NULL AND ${s.events.longitude} IS NOT NULL`;
-		allConditions.push(proximityCondition);
+		allConditions.push(withinRadius(geocodedCoords, distance));
 	}
 
 	const finalCondition = and(...allConditions.filter(Boolean));
@@ -361,15 +369,7 @@ async function executeEventsQuery(args: {
 		offset: context.offset,
 		with: eventWith,
 		extras: {
-			distanceKm: geocodedCoords
-				? sql<number | null>`
-            CASE
-                WHEN ${s.events.longitude} IS NOT NULL AND ${s.events.latitude} IS NOT NULL THEN
-                    GREATEST(1, ROUND(earth_distance(ll_to_earth(${s.events.latitude}, ${s.events.longitude}), ll_to_earth(${geocodedCoords.lat}, ${geocodedCoords.lng})) / 1000))
-                ELSE NULL
-            END
-        `.as("distance_km")
-				: sql<null>`NULL`.as("distance_km"),
+			distanceKm: distanceKmSql(geocodedCoords),
 		},
 	});
 
@@ -448,6 +448,59 @@ async function findFallbackDistance(args: { context: Awaited<ReturnType<typeof b
 	return largerSteps.find((step) => Number(step) * 1000 >= targetMeters) ?? null;
 }
 
+/**
+ * Up to {@link EDITORS_PICK_LIMIT} editor's picks matching the active search (and radius, when a location is set), in organic sort order.
+ * Page 1 only: the client keeps them across load-more and hides them from the organic list.
+ */
+async function fetchEditorsPicks(args: {
+	context: Awaited<ReturnType<typeof buildEventQueryContext>>;
+	distance: string | null | undefined;
+}) {
+	const { context, distance } = args;
+	const { geocodedCoords } = context;
+	if (context.page !== 1) return [];
+
+	const radiusCondition = geocodedCoords && distance ? withinRadius(geocodedCoords, distance) : undefined;
+	const candidates = await db.query.events.findMany({
+		where: and(...context.scopeConditions.filter(Boolean), eq(s.events.editorsPick, true), radiusCondition),
+		orderBy: context.orderByClause,
+		with: eventWith,
+		extras: {
+			distanceKm: distanceKmSql(geocodedCoords),
+			organicMatch: sql<boolean>`(${context.matchCondition ?? sql`true`})`.as(`organic_match`),
+		},
+	});
+
+	const now = new Date(context.relevanceAtIso);
+	return candidates
+		.filter((event) =>
+			isEditorsPickPinned({
+				pick: editorsPickFromColumns(event)!,
+				now,
+				organicMatch: event.organicMatch,
+				searchTerm: context.searchTerm,
+				categorySlugs: context.categorySlugs,
+			}),
+		)
+		.slice(0, EDITORS_PICK_LIMIT)
+		.map((event) => ({ ...event, organicMatch: undefined }));
+}
+
+function withinRadius(coords: { lat: number; lng: number }, distance: string) {
+	return sql`earth_distance(ll_to_earth(${s.events.latitude}, ${s.events.longitude}), ll_to_earth(${coords.lat}, ${coords.lng})) <= ${parseFloat(distance) * 1000} AND ${s.events.latitude} IS NOT NULL AND ${s.events.longitude} IS NOT NULL`;
+}
+
+function distanceKmSql(coords: { lat: number; lng: number } | null) {
+	if (!coords) return sql<null>`NULL`.as(`distance_km`);
+	return sql<number | null>`
+            CASE
+                WHEN ${s.events.longitude} IS NOT NULL AND ${s.events.latitude} IS NOT NULL THEN
+                    GREATEST(1, ROUND(earth_distance(ll_to_earth(${s.events.latitude}, ${s.events.longitude}), ll_to_earth(${coords.lat}, ${coords.lng})) / 1000))
+                ELSE NULL
+            END
+        `.as(`distance_km`);
+}
+
 function wholeWordPostgresPattern(word: string) {
 	const escaped = escapeRegex(word);
 	return `\\m${escaped}|${escaped}\\M`;
@@ -492,6 +545,10 @@ export function prepareEventsForUi(events: FetchEvent[]) {
 			hostSecret: undefined, // never leak this to the ui
 			// Admin UI loads provenance via getEventSourceOrigins — never ship it in list/detail payloads.
 			sourceOrigins: undefined,
+			// Admin UI loads targeting config via getEditorsPick — only ship display fields.
+			editorsPickRadius: undefined,
+			editorsPickCategorySlugs: undefined,
+			editorsPickKeywords: undefined,
 			author: event.author
 				? {
 						...event.author,
@@ -502,10 +559,13 @@ export function prepareEventsForUi(events: FetchEvent[]) {
 	});
 }
 
-export function prepareEventsResultForUi<T extends FetchEventsResult>(result: T): Modify<T, { events: UiEvent[] }> {
+export function prepareEventsResultForUi<T extends FetchEventsResult & { pinnedEvents?: FetchEvent[] }>(
+	result: T,
+): Modify<T, { events: UiEvent[]; pinnedEvents: UiEvent[] }> {
 	return {
 		...result,
 		events: prepareEventsForUi(result.events),
+		pinnedEvents: prepareEventsForUi(result.pinnedEvents ?? []),
 	};
 }
 

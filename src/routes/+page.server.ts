@@ -38,7 +38,7 @@ export const load = (async ({ cookies, locals }) => {
 		}
 	}
 
-	const { events, pagination: rawPagination } = prepareEventsResultForUi(await fetchEventsWithRadiusFallback(params));
+	const { events, pinnedEvents, pagination: rawPagination } = prepareEventsResultForUi(await fetchEventsWithRadiusFallback(params));
 	// First-time visitors didn't pick the initial 50 km radius themselves, so widen silently without showing the notice.
 	const pagination = autoDetectedCity ? { ...rawPagination, extendedFromDistance: null } : rawPagination;
 
@@ -72,6 +72,7 @@ export const load = (async ({ cookies, locals }) => {
 
 	return {
 		events,
+		pinnedEvents,
 		pagination,
 		savedFilters,
 		autoDetectedCity,

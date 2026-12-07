@@ -45,6 +45,7 @@ function initialPagination() {
 
 export class EventsStore {
 	events = $state<UiEvent[]>([]);
+	pinnedEvents = $state<UiEvent[]>([]);
 	pagination = $state<PaginationState>(initialPagination());
 	loadingState = $state<LoadingState>("not-loading");
 	loadMoreFailed = $state(false);
@@ -57,7 +58,7 @@ export class EventsStore {
 	selectedSortValue = $derived(this.getSortValue(this.pagination.sortBy, this.pagination.sortOrder));
 	isLoading = $derived(this.loadingState === "loading");
 	isLoadingMore = $derived(this.loadingState === "loading-more");
-	hasEvents = $derived((this.events ?? []).length > 0);
+	hasEvents = $derived(Boolean(this.events?.length || this.pinnedEvents.length));
 	canLoadMore = $derived(
 		this.loadingState === "not-loading" && this.pagination.totalPages != null && this.pagination.page < this.pagination.totalPages,
 	);
@@ -103,8 +104,9 @@ export class EventsStore {
 	}
 
 	// Initialize with server data
-	initialize(args: { events: UiEvent[]; pagination: PaginationState }) {
+	initialize(args: { events: UiEvent[]; pinnedEvents: UiEvent[]; pagination: PaginationState }) {
 		this.events = args.events ?? [];
+		this.pinnedEvents = args.pinnedEvents ?? [];
 		this.pagination = args.pagination;
 	}
 
@@ -162,6 +164,7 @@ export class EventsStore {
 				this.events.push(...newEvents);
 			} else {
 				this.events = data.events ?? [];
+				this.pinnedEvents = data.pinnedEvents ?? [];
 			}
 
 			applyPagination(data.pagination, Boolean(append));
@@ -306,6 +309,7 @@ export class EventsStore {
 	/** Clears cached events so the next home visit re-initializes from server data. */
 	clearCachedEvents() {
 		this.events = [];
+		this.pinnedEvents = [];
 	}
 
 	// Refresh current page
