@@ -220,11 +220,24 @@ export function getName(row: SeeEventRow): string | undefined {
 }
 
 export function getStartAt(row: SeeEventRow): string | undefined {
-	return toMakassarIso(row.date_time);
+	const start = toMakassarParts(row.date_time);
+	if (!start) return undefined;
+	return dateToIsoStr(start.year, start.month, start.day, start.hour, start.minute, TIMEZONE, false);
 }
 
 export function getEndAt(row: SeeEventRow): string | undefined {
-	return toMakassarIso(row.end_date_time);
+	const start = toMakassarParts(row.date_time);
+	const end = toMakassarParts(row.end_date_time);
+	if (!end) return undefined;
+
+	// SEE stores all-day as 00:00–23:59 WITA (often 16:00Z→15:59Z next day).
+	// Drop the fake end so Blissbase shows a date without "12:00 AM – 11:59 PM".
+	if (start && isSeeAllDay({ start, end })) return undefined;
+
+	// Same end-of-day sentinel on timed events means "no known end" in SEE's UI.
+	if (isSeeEndOfDay(end)) return undefined;
+
+	return dateToIsoStr(end.year, end.month, end.day, end.hour, end.minute, TIMEZONE, false);
 }
 
 export function getAddress(row: SeeEventRow): string[] {
@@ -412,7 +425,7 @@ function toWhatsappUrl(value: string | null | undefined) {
 	return `https://wa.me/${digits}`;
 }
 
-function toMakassarIso(value: string | null | undefined) {
+function toMakassarParts(value: string | null | undefined) {
 	const raw = nonempty(value);
 	if (!raw) return undefined;
 	const date = new Date(raw);
@@ -435,7 +448,23 @@ function toMakassarIso(value: string | null | undefined) {
 	const minute = Number(parts.find((part) => part.type === `minute`)?.value);
 	if (![year, month, day, hour, minute].every(Number.isFinite)) return undefined;
 
-	return dateToIsoStr(year, month, day, hour, minute, TIMEZONE, false);
+	return { year, month, day, hour, minute };
+}
+
+function isSeeAllDay(args: { start: MakassarParts; end: MakassarParts }) {
+	const { start, end } = args;
+	return (
+		start.year === end.year &&
+		start.month === end.month &&
+		start.day === end.day &&
+		start.hour === 0 &&
+		start.minute === 0 &&
+		isSeeEndOfDay(end)
+	);
+}
+
+function isSeeEndOfDay(parts: MakassarParts) {
+	return parts.hour === 23 && parts.minute === 59;
 }
 
 function escapeHtml(text: string) {
@@ -456,6 +485,14 @@ if (import.meta.main) {
 		process.exit(1);
 	}
 }
+
+type MakassarParts = {
+	year: number;
+	month: number;
+	day: number;
+	hour: number;
+	minute: number;
+};
 
 type SeeVenue = {
 	name: string | null;
