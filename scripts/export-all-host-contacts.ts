@@ -24,6 +24,13 @@ import {
 	BALI_PLACES,
 	isBaliEvent,
 } from "./bali-event-filter.ts";
+import {
+	BALI_CHANNEL_SPLITS,
+	CHANNEL_CSV_CONTEXT_COLUMNS,
+	explodeChannelRows,
+	type BaliChannelSplit,
+	type ChannelCsvRow,
+} from "./export-host-contacts-channel.ts";
 
 export {
 	BALI_BOUNDS,
@@ -32,9 +39,10 @@ export {
 	BALI_PLACES,
 	isBaliEvent,
 } from "./bali-event-filter.ts";
-
-const BALI_CHANNEL_SPLITS = [`email`, `telegram`, `whatsapp`] as const;
-type BaliChannelSplit = (typeof BALI_CHANNEL_SPLITS)[number];
+export {
+	explodeChannelRows,
+	nameWithoutTelegramEcho,
+} from "./export-host-contacts-channel.ts";
 
 /** Drop rows whose only contact URLs match these (case-insensitive substring). */
 export const CONTACT_URL_DENYLIST = [
@@ -279,18 +287,20 @@ export async function main(args: { outDir: string; bali: boolean }) {
 	mkdirSync(args.outDir, { recursive: true });
 	const mdPath = resolve(args.outDir, `${fileBase}.md`);
 	const channelCsvPaths: Partial<Record<BaliChannelSplit, string>> = {};
+	const channelRowCounts: Partial<Record<BaliChannelSplit, number>> = {};
 	let csvPath: string | undefined;
 
 	if (args.bali) {
 		for (const channel of BALI_CHANNEL_SPLITS) {
-			const channelRows = finalRows.filter((row) => Boolean(row[channel].trim()));
+			const exploded = explodeChannelRows({ drafts: outDrafts, channel });
 			const path = resolve(args.outDir, `${fileBase}-${channel}.csv`);
-			writeCsv({ path, rows: channelRows });
+			writeChannelCsv({ path, channel, rows: exploded });
 			channelCsvPaths[channel] = path;
+			channelRowCounts[channel] = exploded.length;
 		}
 	} else {
 		csvPath = resolve(args.outDir, `${fileBase}.csv`);
-		writeCsv({ path: csvPath, rows: finalRows });
+		writeFullCsv({ path: csvPath, rows: finalRows });
 	}
 
 	writeFileSync(
@@ -303,6 +313,7 @@ export async function main(args: { outDir: string; bali: boolean }) {
 			rowsBeforeDenylist: beforeDenylist.length,
 			bali: args.bali,
 			fileBase,
+			channelRowCounts,
 		}),
 		`utf8`,
 	);
@@ -312,13 +323,13 @@ export async function main(args: { outDir: string; bali: boolean }) {
 			{
 				bali: args.bali,
 				rows: finalRows.length,
-				channelRows: args.bali
-					? Object.fromEntries(
-							BALI_CHANNEL_SPLITS.map((channel) => [
-								channel,
-								finalRows.filter((row) => Boolean(row[channel].trim())).length,
-							]),
-						)
+				channelRows: args.bali ? channelRowCounts : undefined,
+				channelShape: args.bali
+					? {
+							columns: [`name`, `<channel>`, ...CHANNEL_CSV_CONTEXT_COLUMNS],
+							oneValuePerRow: true,
+							noCrossChannelColumns: true,
+						}
 					: undefined,
 				baliBounds: args.bali ? BALI_BOUNDS : undefined,
 				rowsBeforeDenylist: beforeDenylist.length,
@@ -335,10 +346,23 @@ export async function main(args: { outDir: string; bali: boolean }) {
 	);
 }
 
-function writeCsv(args: { path: string; rows: OutRow[] }) {
+function writeFullCsv(args: { path: string; rows: OutRow[] }) {
 	const lines = [COLUMNS.join(`,`)];
 	for (const row of args.rows) {
 		lines.push(COLUMNS.map((col) => csvEscape(row[col])).join(`,`));
+	}
+	writeFileSync(args.path, `${lines.join(`\n`)}\n`, `utf8`);
+}
+
+function writeChannelCsv(args: {
+	path: string;
+	channel: BaliChannelSplit;
+	rows: ChannelCsvRow[];
+}) {
+	const columns = [`name`, args.channel, ...CHANNEL_CSV_CONTEXT_COLUMNS] as const;
+	const lines = [columns.join(`,`)];
+	for (const row of args.rows) {
+		lines.push(columns.map((col) => csvEscape(row[col])).join(`,`));
 	}
 	writeFileSync(args.path, `${lines.join(`\n`)}\n`, `utf8`);
 }
@@ -579,8 +603,9 @@ function buildMarkdown(args: {
 	rowsBeforeDenylist: number;
 	bali: boolean;
 	fileBase: string;
+	channelRowCounts: Partial<Record<BaliChannelSplit, number>>;
 }) {
-	const { finalRows, rowsRemovedByDenylist, listedCount, contactishCount, bali, fileBase } = args;
+	const { finalRows, rowsRemovedByDenylist, listedCount, contactishCount, bali, fileBase, channelRowCounts } = args;
 	const title = bali ? `Bali event contacts for marketing` : `Event contacts for marketing`;
 	const regenerate = bali
 		? `bun run scripts/export-all-host-contacts.ts --bali --out-dir <dir>`
@@ -604,12 +629,12 @@ Points within **${BALI_EXCLUSION_RADIUS_KM} km** of Lombok, Kuta Lombok, or Gili
 	const eventCountLabel = bali ? `Bali ` : ``;
 	const caveatsFilterExtra = bali ? `, plus the Bali island bbox above` : ``;
 	const filesSection = bali
-		? `- Email CSV: \`${fileBase}-email.csv\` (${countChannel(finalRows, `email`)} rows with email)
-- Telegram CSV: \`${fileBase}-telegram.csv\` (${countChannel(finalRows, `telegram`)} rows with telegram)
-- WhatsApp CSV: \`${fileBase}-whatsapp.csv\` (${countChannel(finalRows, `whatsapp`)} rows with whatsapp)
+		? `- Email CSV: \`${fileBase}-email.csv\` (${channelRowCounts.email ?? 0} rows; columns \`name,email,example_event_name,example_event_url,event_count\`)
+- Telegram CSV: \`${fileBase}-telegram.csv\` (${channelRowCounts.telegram ?? 0} rows; columns \`name,telegram,example_event_name,example_event_url,event_count\`)
+- WhatsApp CSV: \`${fileBase}-whatsapp.csv\` (${channelRowCounts.whatsapp ?? 0} rows; columns \`name,whatsapp,example_event_name,example_event_url,event_count\`)
 - This note: \`${fileBase}.md\`
 
-A host can appear in more than one channel CSV. Same columns as the full export; each file is filtered to rows that have that channel.`
+One contact-channel value per row (no \` | \` multi-values). No cross-channel columns. Telegram \`name\` strips trailing \` (@handle)\` echoes. A host can appear in more than one channel CSV.`
 		: `- CSV: \`${fileBase}.csv\`
 - This note: \`${fileBase}.md\``;
 
