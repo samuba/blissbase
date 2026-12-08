@@ -18,8 +18,8 @@ import { tagNouls, tagsFromNouls } from "./tagQuestions";
 const NOUL_YES = 0.5;
 
 /**
- * Text messages: one Jev call, then Luna only if it passes.
- * Image messages: Luna transcribes the image, Jev judges caption plus transcript, then Luna extracts without the image.
+ * Text messages: one Jev call, then LLM extract only if it passes.
+ * Image messages: LLM transcribes the image, Jev judges caption plus transcript, then LLM extracts without the image.
  * A failed Jev call or a failed transcription keeps the current full extraction path.
  */
 export async function resolveMessengerAnalysis(args: ResolveMessengerAnalysisArgs): Promise<MsgAnalysisAnswer> {
