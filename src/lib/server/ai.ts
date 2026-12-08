@@ -6,6 +6,9 @@ import { rewriteRelativeAnchorHrefs, stripDisallowedControls, stripHtml, trimAll
 
 const TAG_SLUGS_AI_DESCRIPTION = `Maximum 4 Tags (most relevant first) that describe the event. Only use these exact catalog tags: ${Array.from(allTagSlugs).join(`, `)}.`;
 
+/** Vercel AI Gateway model for extract / transcript / emoji LLM calls. */
+const AI_LLM_MODEL = `meta/muse-ember-1.1`;
+
 /**
  * Extracts structured event fields from free text (same pipeline as the Telegram bot).
  */
@@ -22,7 +25,7 @@ export async function aiExtractEventData(args: AiExtractEventDataArgs): Promise<
 	console.time(`🤖 AI extracting event data with ${imageInputs.length} images`);
 	try {
 		const { output, usage } = await generateText({
-			model: `openai/gpt-5.6-luna`,
+			model: AI_LLM_MODEL,
 			reasoning: `medium`,
 			output: Output.object({
 				name: `eventExtraction`,
@@ -76,7 +79,7 @@ export async function aiTranscribeImage({ imageInputs }: { imageInputs: AiImageI
 	console.time(`🤖 AI transcribing image with ${images.length} images`);
 	try {
 		const { output, usage } = await generateText({
-			model: `openai/gpt-6-luna`,
+			model: AI_LLM_MODEL,
 			reasoning: `medium`,
 			output: Output.object({
 				name: `imageTranscript`,
@@ -530,8 +533,8 @@ export async function aiPickEmojisForTitles({
 		: ``;
 
 	const { output } = await generateText({
-		model: `openai/gpt-6-luna`,
-		reasoning: "low",
+		model: AI_LLM_MODEL,
+		reasoning: `low`,
 		output: Output.object({
 			name: `titleEmojis`,
 			schema: jsonSchema<{ emojis: string[] }>({
