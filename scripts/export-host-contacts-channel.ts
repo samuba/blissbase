@@ -1,3 +1,9 @@
+import {
+	canonicalPhoneDigits,
+	mobilePhonesForWhatsappExport,
+	phonesMatch,
+} from "./whatsapp-plausible-mobile.ts";
+
 export const BALI_CHANNEL_SPLITS = [`email`, `telegram`, `whatsapp`] as const;
 export type BaliChannelSplit = (typeof BALI_CHANNEL_SPLITS)[number];
 
@@ -17,6 +23,7 @@ export type ChannelCsvRow = {
 type ChannelDraft = {
 	name: string;
 	email: string[];
+	phone: string[];
 	whatsapp: string[];
 	telegram: string[];
 	example_event_name: string;
@@ -24,11 +31,42 @@ type ChannelDraft = {
 	event_count: number;
 };
 
+export type WhatsappPhoneFoldStats = {
+	phoneOnlyCandidates: number;
+	keptMobile: number;
+	droppedLandline: number;
+	droppedDuplicateOfWa: number;
+};
+
 /** One contact-channel value per row for Bali channel CSVs. */
 export function explodeChannelRows(args: { drafts: ChannelDraft[]; channel: BaliChannelSplit }) {
 	const rows: ChannelCsvRow[] = [];
+	const allWhatsapp = args.drafts.flatMap((draft) => uniqueList(draft.whatsapp));
+	const uniquePhones = uniquePhonesAcrossDrafts(args.drafts);
+	const foldAcrossExport = mobilePhonesForWhatsappExport({ whatsapp: allWhatsapp, phone: uniquePhones });
+	const foldStats: WhatsappPhoneFoldStats | undefined =
+		args.channel === `whatsapp`
+			? {
+					phoneOnlyCandidates: foldAcrossExport.kept.length + foldAcrossExport.droppedLandline.length + foldAcrossExport.droppedDuplicate.length,
+					keptMobile: foldAcrossExport.kept.length,
+					droppedLandline: foldAcrossExport.droppedLandline.length,
+					droppedDuplicateOfWa: foldAcrossExport.droppedDuplicate.length,
+				}
+			: undefined;
+	const keptMobileByDigits = new Map(
+		foldAcrossExport.kept.map((phone) => [canonicalDigitsKey(phone), phone] as const),
+	);
+	const emittedMobileKeys = new Set<string>();
+
 	for (const draft of args.drafts) {
-		const values = uniqueList(draft[args.channel]);
+		const values =
+			args.channel === `whatsapp`
+				? whatsappValuesIncludingMobilePhones({
+						draft,
+						keptMobileByDigits,
+						emittedMobileKeys,
+					})
+				: uniqueList(draft[args.channel]);
 		if (!values.length) continue;
 		const name =
 			args.channel === `telegram`
@@ -52,7 +90,44 @@ export function explodeChannelRows(args: { drafts: ChannelDraft[]; channel: Bali
 			a[args.channel].toLowerCase().localeCompare(b[args.channel].toLowerCase()) ||
 			a.example_event_name.localeCompare(b.example_event_name),
 	);
-	return rows;
+	return { rows, foldStats };
+}
+
+function whatsappValuesIncludingMobilePhones(args: {
+	draft: ChannelDraft;
+	keptMobileByDigits: Map<string, string>;
+	emittedMobileKeys: Set<string>;
+}) {
+	const whatsapp = uniqueList(args.draft.whatsapp);
+	const merged = [...whatsapp];
+	for (const phone of uniqueList(args.draft.phone)) {
+		const key = canonicalDigitsKey(phone);
+		const keptCanonical = args.keptMobileByDigits.get(key);
+		if (!keptCanonical) continue;
+		if (args.emittedMobileKeys.has(key)) continue;
+		if (merged.some((existing) => phonesMatch(existing, phone))) continue;
+		args.emittedMobileKeys.add(key);
+		merged.push(keptCanonical);
+	}
+	return merged;
+}
+
+function uniquePhonesAcrossDrafts(drafts: ChannelDraft[]) {
+	const out: string[] = [];
+	const seen = new Set<string>();
+	for (const draft of drafts) {
+		for (const phone of uniqueList(draft.phone)) {
+			const key = canonicalDigitsKey(phone);
+			if (!key || seen.has(key)) continue;
+			seen.add(key);
+			out.push(phone);
+		}
+	}
+	return out;
+}
+
+function canonicalDigitsKey(value: string) {
+	return canonicalPhoneDigits(value);
 }
 
 /**

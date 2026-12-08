@@ -290,13 +290,23 @@ export async function main(args: { outDir: string; bali: boolean }) {
 	const channelRowCounts: Partial<Record<BaliChannelSplit, number>> = {};
 	let csvPath: string | undefined;
 
+	let whatsappPhoneFold:
+		| {
+				phoneOnlyCandidates: number;
+				keptMobile: number;
+				droppedLandline: number;
+				droppedDuplicateOfWa: number;
+		  }
+		| undefined;
+
 	if (args.bali) {
 		for (const channel of BALI_CHANNEL_SPLITS) {
 			const exploded = explodeChannelRows({ drafts: outDrafts, channel });
 			const path = resolve(args.outDir, `${fileBase}-${channel}.csv`);
-			writeChannelCsv({ path, channel, rows: exploded });
+			writeChannelCsv({ path, channel, rows: exploded.rows });
 			channelCsvPaths[channel] = path;
-			channelRowCounts[channel] = exploded.length;
+			channelRowCounts[channel] = exploded.rows.length;
+			if (channel === `whatsapp` && exploded.foldStats) whatsappPhoneFold = exploded.foldStats;
 		}
 	} else {
 		csvPath = resolve(args.outDir, `${fileBase}.csv`);
@@ -314,6 +324,7 @@ export async function main(args: { outDir: string; bali: boolean }) {
 			bali: args.bali,
 			fileBase,
 			channelRowCounts,
+			whatsappPhoneFold,
 		}),
 		`utf8`,
 	);
@@ -331,6 +342,7 @@ export async function main(args: { outDir: string; bali: boolean }) {
 							noCrossChannelColumns: true,
 						}
 					: undefined,
+				whatsappPhoneFold: args.bali ? whatsappPhoneFold : undefined,
 				baliBounds: args.bali ? BALI_BOUNDS : undefined,
 				rowsBeforeDenylist: beforeDenylist.length,
 				rowsRemovedByDenylist,
@@ -604,12 +616,37 @@ function buildMarkdown(args: {
 	bali: boolean;
 	fileBase: string;
 	channelRowCounts: Partial<Record<BaliChannelSplit, number>>;
+	whatsappPhoneFold?: {
+		phoneOnlyCandidates: number;
+		keptMobile: number;
+		droppedLandline: number;
+		droppedDuplicateOfWa: number;
+	};
 }) {
-	const { finalRows, rowsRemovedByDenylist, listedCount, contactishCount, bali, fileBase, channelRowCounts } = args;
+	const { finalRows, rowsRemovedByDenylist, listedCount, contactishCount, bali, fileBase, channelRowCounts, whatsappPhoneFold } =
+		args;
 	const title = bali ? `Bali event contacts for marketing` : `Event contacts for marketing`;
 	const regenerate = bali
 		? `bun run scripts/export-all-host-contacts.ts --bali --out-dir <dir>`
 		: `bun run export-all-host-contacts`;
+	const phoneOnlyVsWa =
+		whatsappPhoneFold != null
+			? whatsappPhoneFold.keptMobile + whatsappPhoneFold.droppedLandline
+			: 0;
+	const whatsappPhoneSection =
+		bali && whatsappPhoneFold
+			? `
+## WhatsApp phone fold (Bali only)
+
+Plain \`phone\`-classified values are also emitted into the WhatsApp CSV when they look like **mobiles** (see \`scripts/whatsapp-plausible-mobile.ts\`):
+
+- Keep Indonesian \`08…\` / \`+628…\` and common international **mobile** ranges (DE/AU/UK/FR/NL/CH/RO/TR/AE/HK/CN/MA/CR/MX-with-1/AM/RU \`79…\`, …).
+- Drop landline / implausible lengths (e.g. Bali area \`+62361…\`, non-mobile MX \`52…\` without \`1\`, overlong garbage).
+- Dedupe against every structured \`wa.me\` value in the export (digit / suffix match) so a number already present via WhatsApp is not emitted twice.
+
+Of **${whatsappPhoneFold.phoneOnlyCandidates}** unique \`phone\` values on exported hosts: **${whatsappPhoneFold.droppedDuplicateOfWa}** already covered by \`wa.me\`, leaving **${phoneOnlyVsWa}** phone-only numbers → **${whatsappPhoneFold.keptMobile}** kept as mobile, **${whatsappPhoneFold.droppedLandline}** dropped as landline/implausible. WhatsApp CSV rows = structured WA + kept mobiles.
+`
+			: ``;
 	const baliFilterSection = bali
 		? `
 ## Bali filter
@@ -619,7 +656,7 @@ An event counts as Bali when it has valid \`latitude\`/\`longitude\` inside an *
 Bounds (WGS84): south ${BALI_BOUNDS.south.toFixed(5)}, north ${BALI_BOUNDS.north.toFixed(5)}, west ${BALI_BOUNDS.west.toFixed(5)}, east ${BALI_BOUNDS.east.toFixed(5)}.
 
 Points within **${BALI_EXCLUSION_RADIUS_KM} km** of Lombok, Kuta Lombok, or Gili Islands are excluded. Events without coordinates are excluded.
-
+${whatsappPhoneSection}
 `
 		: ``;
 	const universeLabel = bali

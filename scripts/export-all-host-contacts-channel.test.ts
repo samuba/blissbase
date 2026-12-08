@@ -31,8 +31,8 @@ describe(`explodeChannelRows`, () => {
 	const draft = {
 		name: `Alina (@alinagamerova37)`,
 		email: [`a@example.com`, `b@example.com`],
-		phone: [],
-		whatsapp: [`628111`, `628222`],
+		phone: [`+6285339387248`, `+522226610238`],
+		whatsapp: [`628111111111`, `628222222222`],
 		telegram: [`@alinagamerova37`, `@alina_gamerova`],
 		instagram: [],
 		facebook: [],
@@ -48,7 +48,7 @@ describe(`explodeChannelRows`, () => {
 	};
 
 	it(`emits one email value per row without other channels`, () => {
-		const rows = explodeChannelRows({ drafts: [draft], channel: `email` });
+		const { rows } = explodeChannelRows({ drafts: [draft], channel: `email` });
 		expect(rows).toHaveLength(2);
 		expect(rows.map((row) => row.email).sort()).toEqual([`a@example.com`, `b@example.com`]);
 		expect(rows.every((row) => row.telegram === `` && row.whatsapp === ``)).toBe(true);
@@ -56,17 +56,20 @@ describe(`explodeChannelRows`, () => {
 	});
 
 	it(`emits one telegram value per row and cleans name`, () => {
-		const rows = explodeChannelRows({ drafts: [draft], channel: `telegram` });
+		const { rows } = explodeChannelRows({ drafts: [draft], channel: `telegram` });
 		expect(rows).toHaveLength(2);
 		expect(rows.map((row) => row.telegram).sort()).toEqual([`@alina_gamerova`, `@alinagamerova37`]);
 		expect(rows.every((row) => row.name === `Alina`)).toBe(true);
 		expect(rows.every((row) => row.email === `` && row.whatsapp === ``)).toBe(true);
 	});
 
-	it(`emits one whatsapp value per row without email/telegram`, () => {
-		const rows = explodeChannelRows({ drafts: [draft], channel: `whatsapp` });
-		expect(rows).toHaveLength(2);
-		expect(rows.map((row) => row.whatsapp).sort()).toEqual([`628111`, `628222`]);
+	it(`emits WhatsApp values plus mobile phones, skipping landlines`, () => {
+		const { rows, foldStats } = explodeChannelRows({ drafts: [draft], channel: `whatsapp` });
+		expect(rows.map((row) => row.whatsapp).sort()).toEqual(
+			[`+6285339387248`, `628111111111`, `628222222222`].sort(),
+		);
 		expect(rows.every((row) => row.email === `` && row.telegram === ``)).toBe(true);
+		expect(foldStats?.keptMobile).toBe(1);
+		expect(foldStats?.droppedLandline).toBe(1);
 	});
 });
