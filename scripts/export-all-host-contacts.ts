@@ -5,6 +5,7 @@
  * Usage:
  *   bun run scripts/export-all-host-contacts.ts
  *   bun run scripts/export-all-host-contacts.ts --out-dir ./tmp
+ *   bun run scripts/export-all-host-contacts.ts --bali --out-dir ./tmp
  *   bun run export-all-host-contacts
  */
 import { createHash } from "node:crypto";
@@ -14,6 +15,9 @@ import { and, eq, gte, or, sql } from "drizzle-orm";
 import { storedContactUriToFormFields } from "../src/lib/eventForm.common.ts";
 import type { ProfileSocialType } from "../src/lib/socialLinks.ts";
 import { db, s } from "../src/lib/server/db.script.ts";
+import { BALI_PLACES, BALI_RADIUS_KM, isBaliEvent } from "./bali-event-filter.ts";
+
+export { BALI_PLACES, BALI_RADIUS_KM, isBaliEvent } from "./bali-event-filter.ts";
 
 /** Drop rows whose only contact URLs match these (case-insensitive substring). */
 export const CONTACT_URL_DENYLIST = [
@@ -88,10 +92,11 @@ type ProfileRow = {
 	socialLinks: { type: string; value: string }[] | null;
 };
 
-export async function main(args: { outDir: string }) {
+export async function main(args: { outDir: string; bali: boolean }) {
 	const since = new Date(Date.now() - DAYS * 24 * 60 * 60 * 1000);
+	const fileBase = args.bali ? `event-contacts-marketing-bali` : `event-contacts-marketing`;
 
-	const events = await db
+	const rawEvents = await db
 		.select({
 			id: s.events.id,
 			name: s.events.name,
@@ -101,6 +106,8 @@ export async function main(args: { outDir: string }) {
 			contact: s.events.contact,
 			authorId: s.events.authorId,
 			updatedAt: s.events.updatedAt,
+			latitude: s.events.latitude,
+			longitude: s.events.longitude,
 		})
 		.from(s.events)
 		.where(
@@ -115,6 +122,10 @@ export async function main(args: { outDir: string }) {
 			),
 		);
 
+	const events = args.bali
+		? rawEvents.filter((event) => isBaliEvent({ latitude: event.latitude, longitude: event.longitude }))
+		: rawEvents;
+
 	const profiles = await db
 		.select({
 			id: s.profiles.id,
@@ -125,11 +136,20 @@ export async function main(args: { outDir: string }) {
 		.from(s.profiles);
 
 	const profileById = new Map<string, ProfileRow>(profiles.map((p) => [p.id, p]));
-	const listedLast365 = await db
-		.select({ count: sql<number>`count(*)::int` })
-		.from(s.events)
-		.where(and(eq(s.events.listed, true), gte(s.events.startAt, since)));
-	const listedCount = listedLast365[0]?.count ?? events.length;
+	let listedCount: number;
+	if (args.bali) {
+		const listedCoords = await db
+			.select({ latitude: s.events.latitude, longitude: s.events.longitude })
+			.from(s.events)
+			.where(and(eq(s.events.listed, true), gte(s.events.startAt, since)));
+		listedCount = listedCoords.filter((event) => isBaliEvent({ latitude: event.latitude, longitude: event.longitude })).length;
+	} else {
+		const listedLast365 = await db
+			.select({ count: sql<number>`count(*)::int` })
+			.from(s.events)
+			.where(and(eq(s.events.listed, true), gte(s.events.startAt, since)));
+		listedCount = listedLast365[0]?.count ?? events.length;
+	}
 
 	const byKey = new Map<string, Draft>();
 
@@ -240,8 +260,8 @@ export async function main(args: { outDir: string }) {
 	}));
 
 	mkdirSync(args.outDir, { recursive: true });
-	const csvPath = resolve(args.outDir, `event-contacts-marketing.csv`);
-	const mdPath = resolve(args.outDir, `event-contacts-marketing.md`);
+	const csvPath = resolve(args.outDir, `${fileBase}.csv`);
+	const mdPath = resolve(args.outDir, `${fileBase}.md`);
 
 	const lines = [COLUMNS.join(`,`)];
 	for (const row of finalRows) {
@@ -256,6 +276,8 @@ export async function main(args: { outDir: string }) {
 			listedCount,
 			contactishCount: events.length,
 			rowsBeforeDenylist: beforeDenylist.length,
+			bali: args.bali,
+			fileBase,
 		}),
 		`utf8`,
 	);
@@ -263,6 +285,7 @@ export async function main(args: { outDir: string }) {
 	console.log(
 		JSON.stringify(
 			{
+				bali: args.bali,
 				rows: finalRows.length,
 				rowsBeforeDenylist: beforeDenylist.length,
 				rowsRemovedByDenylist,
@@ -511,24 +534,45 @@ function buildMarkdown(args: {
 	listedCount: number;
 	contactishCount: number;
 	rowsBeforeDenylist: number;
+	bali: boolean;
+	fileBase: string;
 }) {
-	const { finalRows, rowsRemovedByDenylist, listedCount, contactishCount } = args;
-	return `# Event contacts for marketing
+	const { finalRows, rowsRemovedByDenylist, listedCount, contactishCount, bali, fileBase } = args;
+	const title = bali ? `Bali event contacts for marketing` : `Event contacts for marketing`;
+	const regenerate = bali
+		? `bun run scripts/export-all-host-contacts.ts --bali --out-dir <dir>`
+		: `bun run export-all-host-contacts`;
+	const baliFilterSection = bali
+		? `
+## Bali filter
 
-Snapshot of **listed** Blissbase production events with \`start_at\` in the **last ${DAYS} days**. Read-only SELECT only.
+An event counts as Bali when it has valid \`latitude\`/\`longitude\` and is within **${BALI_RADIUS_KM} km** of any Bali-island scrape place in \`scripts/locations.ts\` (same nearest-place radius as Megatix / Eventbrite). Places used: ${BALI_PLACES.map((p) => p.name).join(`, `)}. Lombok, Kuta Lombok, and Gili Islands are excluded. Events without coordinates are excluded.
 
-Generated by \`scripts/export-all-host-contacts.ts\` (\`bun run export-all-host-contacts\`).
+`
+		: ``;
+	const universeLabel = bali
+		? `listed Bali events with \`start_at >= now() - ${DAYS} days\``
+		: `listed events with \`start_at >= now() - ${DAYS} days\``;
+	const snapshotScope = bali ? ` that took place in Bali` : ``;
+	const eventCountLabel = bali ? `Bali ` : ``;
+	const caveatsFilterExtra = bali ? `, plus the Bali place radius above` : ``;
 
+	return `# ${title}
+
+Snapshot of **listed** Blissbase production events with \`start_at\` in the **last ${DAYS} days${snapshotScope}. Read-only SELECT only.
+
+Generated by \`scripts/export-all-host-contacts.ts\` (\`${regenerate}\`).
+${baliFilterSection}
 ## Files
 
-- CSV: \`event-contacts-marketing.csv\`
-- This note: \`event-contacts-marketing.md\`
+- CSV: \`${fileBase}.csv\`
+- This note: \`${fileBase}.md\`
 
 ## Row count
 
 - **${finalRows.length}** rows after dedupe + contact-URL denylist
 - **${rowsRemovedByDenylist}** rows removed because every contact was only a denylisted ticket/platform URL
-- Source universe: **${listedCount}** listed events with \`start_at >= now() - ${DAYS} days\`
+- Source universe: **${listedCount}** ${universeLabel}
 - Of those, **${contactishCount}** had structured contact / host_link / author
 
 ### Coverage in this CSV
@@ -575,11 +619,11 @@ ${CONTACT_URL_DENYLIST.map((needle) => `- \`${needle}\``).join(`\n`)}
 | blissbase_profile_url | Public Blissbase profile URL when the event author has a profile slug |
 | example_event_name | Sample event title |
 | example_event_url | Sample Blissbase event URL |
-| event_count | Listed events (last ${DAYS} days) merged into this row |
+| event_count | Listed ${eventCountLabel}events (last ${DAYS} days) merged into this row |
 
 ## Caveats
 
-- Filter is \`listed = true\` and \`start_at\` within the last ${DAYS} days (includes upcoming events).
+- Filter is \`listed = true\` and \`start_at\` within the last ${DAYS} days (includes upcoming events)${caveatsFilterExtra}.
 - Host-name grouping can merge different people who share a host string.
 - Scraped contacts are noisy (ticket links, scraper profile URLs, messenger posters).
 - Website values were **not** used as merge keys (too many shared ticket platforms).
@@ -595,7 +639,8 @@ function parseArgs(argv: string[]) {
 	const outFlag = argv.indexOf(`--out-dir`);
 	const outDir =
 		outFlag >= 0 && argv[outFlag + 1] ? resolve(argv[outFlag + 1]) : resolve(process.cwd());
-	return { outDir };
+	const bali = argv.includes(`--bali`);
+	return { outDir, bali };
 }
 
 if (import.meta.main) {
