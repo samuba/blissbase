@@ -1,6 +1,12 @@
 /** User-facing product changes, newest first. Skip days with nothing to say. */
 export const changelogEntries = [
 	{
+		date: `2026-12-08`,
+		items: [
+			/* @wc-include */ `Das Angebots-Hero-Bild bleibt auf großen Bildschirmen scharf.`,
+		],
+	},
+	{
 		date: `2026-12-06`,
 		items: [
 			/* @wc-include */ `Todo.Today-Events haben wieder einen Kontaktlink.`,
