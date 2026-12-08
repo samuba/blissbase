@@ -7,6 +7,8 @@
  *   bun run scripts/export-all-host-contacts.ts --out-dir ./tmp
  *   bun run scripts/export-all-host-contacts.ts --bali --out-dir ./tmp
  *   bun run export-all-host-contacts
+ *
+ * With --bali, writes channel-split CSVs (email / telegram / whatsapp) instead of one combined CSV.
  */
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -15,9 +17,24 @@ import { and, eq, gte, or, sql } from "drizzle-orm";
 import { storedContactUriToFormFields } from "../src/lib/eventForm.common.ts";
 import type { ProfileSocialType } from "../src/lib/socialLinks.ts";
 import { db, s } from "../src/lib/server/db.script.ts";
-import { BALI_PLACES, BALI_RADIUS_KM, isBaliEvent } from "./bali-event-filter.ts";
+import {
+	BALI_BOUNDS,
+	BALI_BBOX_PADDING_KM,
+	BALI_EXCLUSION_RADIUS_KM,
+	BALI_PLACES,
+	isBaliEvent,
+} from "./bali-event-filter.ts";
 
-export { BALI_PLACES, BALI_RADIUS_KM, isBaliEvent } from "./bali-event-filter.ts";
+export {
+	BALI_BOUNDS,
+	BALI_BBOX_PADDING_KM,
+	BALI_EXCLUSION_RADIUS_KM,
+	BALI_PLACES,
+	isBaliEvent,
+} from "./bali-event-filter.ts";
+
+const BALI_CHANNEL_SPLITS = [`email`, `telegram`, `whatsapp`] as const;
+type BaliChannelSplit = (typeof BALI_CHANNEL_SPLITS)[number];
 
 /** Drop rows whose only contact URLs match these (case-insensitive substring). */
 export const CONTACT_URL_DENYLIST = [
@@ -260,14 +277,22 @@ export async function main(args: { outDir: string; bali: boolean }) {
 	}));
 
 	mkdirSync(args.outDir, { recursive: true });
-	const csvPath = resolve(args.outDir, `${fileBase}.csv`);
 	const mdPath = resolve(args.outDir, `${fileBase}.md`);
+	const channelCsvPaths: Partial<Record<BaliChannelSplit, string>> = {};
+	let csvPath: string | undefined;
 
-	const lines = [COLUMNS.join(`,`)];
-	for (const row of finalRows) {
-		lines.push(COLUMNS.map((col) => csvEscape(row[col])).join(`,`));
+	if (args.bali) {
+		for (const channel of BALI_CHANNEL_SPLITS) {
+			const channelRows = finalRows.filter((row) => Boolean(row[channel].trim()));
+			const path = resolve(args.outDir, `${fileBase}-${channel}.csv`);
+			writeCsv({ path, rows: channelRows });
+			channelCsvPaths[channel] = path;
+		}
+	} else {
+		csvPath = resolve(args.outDir, `${fileBase}.csv`);
+		writeCsv({ path: csvPath, rows: finalRows });
 	}
-	writeFileSync(csvPath, `${lines.join(`\n`)}\n`, `utf8`);
+
 	writeFileSync(
 		mdPath,
 		buildMarkdown({
@@ -287,17 +312,35 @@ export async function main(args: { outDir: string; bali: boolean }) {
 			{
 				bali: args.bali,
 				rows: finalRows.length,
+				channelRows: args.bali
+					? Object.fromEntries(
+							BALI_CHANNEL_SPLITS.map((channel) => [
+								channel,
+								finalRows.filter((row) => Boolean(row[channel].trim())).length,
+							]),
+						)
+					: undefined,
+				baliBounds: args.bali ? BALI_BOUNDS : undefined,
 				rowsBeforeDenylist: beforeDenylist.length,
 				rowsRemovedByDenylist,
 				listedLast365Days: listedCount,
 				listedContactish: events.length,
 				csv: csvPath,
+				channelCsvs: args.bali ? channelCsvPaths : undefined,
 				md: mdPath,
 			},
 			null,
 			2,
 		),
 	);
+}
+
+function writeCsv(args: { path: string; rows: OutRow[] }) {
+	const lines = [COLUMNS.join(`,`)];
+	for (const row of args.rows) {
+		lines.push(COLUMNS.map((col) => csvEscape(row[col])).join(`,`));
+	}
+	writeFileSync(args.path, `${lines.join(`\n`)}\n`, `utf8`);
 }
 
 function emptyBags(): Record<Channel, string[]> {
@@ -546,7 +589,11 @@ function buildMarkdown(args: {
 		? `
 ## Bali filter
 
-An event counts as Bali when it has valid \`latitude\`/\`longitude\` and is within **${BALI_RADIUS_KM} km** of any Bali-island scrape place in \`scripts/locations.ts\` (same nearest-place radius as Megatix / Eventbrite). Places used: ${BALI_PLACES.map((p) => p.name).join(`, `)}. Lombok, Kuta Lombok, and Gili Islands are excluded. Events without coordinates are excluded.
+An event counts as Bali when it has valid \`latitude\`/\`longitude\` inside an **axis-aligned bounding box** built from Bali-island scrape places in \`scripts/locations.ts\` (${BALI_PLACES.map((p) => p.name).join(`, `)}) plus **${BALI_BBOX_PADDING_KM} km** padding on each side.
+
+Bounds (WGS84): south ${BALI_BOUNDS.south.toFixed(5)}, north ${BALI_BOUNDS.north.toFixed(5)}, west ${BALI_BOUNDS.west.toFixed(5)}, east ${BALI_BOUNDS.east.toFixed(5)}.
+
+Points within **${BALI_EXCLUSION_RADIUS_KM} km** of Lombok, Kuta Lombok, or Gili Islands are excluded. Events without coordinates are excluded.
 
 `
 		: ``;
@@ -555,27 +602,35 @@ An event counts as Bali when it has valid \`latitude\`/\`longitude\` and is with
 		: `listed events with \`start_at >= now() - ${DAYS} days\``;
 	const snapshotScope = bali ? ` that took place in Bali` : ``;
 	const eventCountLabel = bali ? `Bali ` : ``;
-	const caveatsFilterExtra = bali ? `, plus the Bali place radius above` : ``;
+	const caveatsFilterExtra = bali ? `, plus the Bali island bbox above` : ``;
+	const filesSection = bali
+		? `- Email CSV: \`${fileBase}-email.csv\` (${countChannel(finalRows, `email`)} rows with email)
+- Telegram CSV: \`${fileBase}-telegram.csv\` (${countChannel(finalRows, `telegram`)} rows with telegram)
+- WhatsApp CSV: \`${fileBase}-whatsapp.csv\` (${countChannel(finalRows, `whatsapp`)} rows with whatsapp)
+- This note: \`${fileBase}.md\`
+
+A host can appear in more than one channel CSV. Same columns as the full export; each file is filtered to rows that have that channel.`
+		: `- CSV: \`${fileBase}.csv\`
+- This note: \`${fileBase}.md\``;
 
 	return `# ${title}
 
-Snapshot of **listed** Blissbase production events with \`start_at\` in the **last ${DAYS} days${snapshotScope}. Read-only SELECT only.
+Snapshot of **listed** Blissbase production events with \`start_at\` in the **last ${DAYS} days**${snapshotScope}. Read-only SELECT only.
 
 Generated by \`scripts/export-all-host-contacts.ts\` (\`${regenerate}\`).
 ${baliFilterSection}
 ## Files
 
-- CSV: \`${fileBase}.csv\`
-- This note: \`${fileBase}.md\`
+${filesSection}
 
 ## Row count
 
-- **${finalRows.length}** rows after dedupe + contact-URL denylist
+- **${finalRows.length}** host rows after dedupe + contact-URL denylist${bali ? ` (before channel split)` : ``}
 - **${rowsRemovedByDenylist}** rows removed because every contact was only a denylisted ticket/platform URL
 - Source universe: **${listedCount}** ${universeLabel}
 - Of those, **${contactishCount}** had structured contact / host_link / author
 
-### Coverage in this CSV
+### Coverage${bali ? ` across Bali host rows` : ` in this CSV`}
 
 | Channel | Rows with value |
 | --- | ---: |
