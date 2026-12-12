@@ -1,6 +1,8 @@
 /**
  * Scrapes upcoming events from miteinandersein.net.
- * Listing: `/events/` (numeric detail URLs). Fields from detail HTML + Event JSON-LD.
+ * Listing: `/events/` (numeric detail URLs). Fields come from detail HTML
+ * (`<time datetime>`, address, etc.). Event JSON-LD is an optional fallback when
+ * present; live pages currently ship without it.
  *
  * Usage:
  *   bun run scripts/scrape-miteinandersein.ts

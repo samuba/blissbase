@@ -205,6 +205,15 @@ describe(`field getters`, () => {
 		expect(getEndAt(html)).toBeUndefined();
 	});
 
+	it(`reads same-day start and end from one slash datetime`, () => {
+		// Live same-day events use a single <time datetime="start/end">.
+		const html = `<!doctype html><html><body>
+<time aria-label="Veranstaltungszeitraum:" datetime="2026-12-12T09:30:00+01:00/2026-12-12T16:30:00+01:00">12.12.2026 von 09:30 bis 16:30 Uhr</time>
+</body></html>`;
+		expect(getStartAt(html)).toBe(`2026-12-12T09:30:00+01:00`);
+		expect(getEndAt(html)).toBe(`2026-12-12T16:30:00+01:00`);
+	});
+
 	it(`reads multi-day offline dates and address lines`, () => {
 		expect(getStartAt(offlineHtml)).toBe(`2027-03-15T00:00:00+01:00`);
 		expect(getEndAt(offlineHtml)).toBe(`2027-03-21T00:00:00+01:00`);
