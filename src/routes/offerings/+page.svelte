@@ -24,7 +24,7 @@
 	import { flip } from "svelte/animate";
 	import { fade } from "svelte/transition";
 	import { toast } from "svelte-sonner";
-	import { offeringHeroDesktop, offeringHeroMobile, offeringHeroTablet } from "#lib/assets/offering-hero-images.ts";
+	import { offeringHeroDesktopUrl, offeringHeroMobile, offeringHeroTablet } from "#lib/assets/offering-hero-images.ts";
 	import { offeringsNavHint } from "#lib/offeringsNavHint.svelte.ts";
 	import { onMount } from "svelte";
 
@@ -179,9 +179,7 @@
 			{#each Object.entries(offeringHeroMobile.sources) as [format, srcset] (format)}
 				<source media="(max-width: 499px)" {srcset} type={`image/${format}`} />
 			{/each}
-			{#each Object.entries(offeringHeroDesktop.sources) as [format, srcset] (format)}
-				<source media="(min-width: 1100px)" {srcset} type={`image/${format}`} />
-			{/each}
+			<source media="(min-width: 1100px)" srcset={offeringHeroDesktopUrl} type="image/{offeringHeroDesktopUrl.split('.').pop()}" />
 			{#each Object.entries(offeringHeroTablet.sources) as [format, srcset] (format)}
 				<source {srcset} type={`image/${format}`} />
 			{/each}
