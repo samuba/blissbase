@@ -1,7 +1,8 @@
 /**
  * Scrapes upcoming Humanitix events via the public discovery APIs the site uses:
  *   GET  https://humanitix.com/api/geocode?lat=&lng=
- *   POST https://humanitix.com/api/search
+ *   GET  https://humanitix.com/trpc/search?input=<json>  (tRPC query, result.data)
+ *   The former POST https://humanitix.com/api/search now answers 405.
  *
  * Organizer REST at api.humanitix.com needs a private key and is not used.
  * Search cards omit descriptions; kept events are enriched from the event page
@@ -31,7 +32,7 @@ import {
 import { LOCATIONS, SEARCH_THEMES, type ScrapeLocation } from "./locations.ts";
 
 const GEOCODE_URL = `https://humanitix.com/api/geocode`;
-const SEARCH_URL = `https://humanitix.com/api/search`;
+const SEARCH_URL = `https://humanitix.com/trpc/search`;
 const SOURCE = `humanitix` as const;
 const RADIUS_KM = 40;
 const MAX_PAGES = 8;
@@ -415,20 +416,25 @@ async function searchEvents({
 		},
 	};
 
-	const json = (await customFetch(SEARCH_URL, {
-		method: `POST`,
+	const json = await customFetch(humanitixSearchUrl(body), {
 		returnType: `json`,
-		headers: {
-			accept: `application/json`,
-			"content-type": `application/json`,
-			origin: `https://humanitix.com`,
-			referer: `https://humanitix.com/`,
-		},
-		body: JSON.stringify(body),
-	})) as HxEvent[];
+		headers: { accept: `application/json` },
+	});
 
 	await sleep(REQUEST_DELAY_MS);
-	return Array.isArray(json) ? json : [];
+	return parseHumanitixSearchResponse(json);
+}
+
+export function humanitixSearchUrl(input: Record<string, unknown>): string {
+	return `${SEARCH_URL}?input=${encodeURIComponent(JSON.stringify(input))}`;
+}
+
+export function parseHumanitixSearchResponse(json: unknown): HxEvent[] {
+	const data = (json as { result?: { data?: unknown } } | null)?.result?.data;
+	if (!Array.isArray(data)) {
+		throw new Error(`Unexpected Humanitix search response: ${JSON.stringify(json)?.slice(0, 200)}`);
+	}
+	return data as HxEvent[];
 }
 
 async function resolveGeocode(location: ScrapeLocation): Promise<HxGeocode | undefined> {

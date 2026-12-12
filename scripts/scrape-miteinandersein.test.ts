@@ -178,6 +178,33 @@ describe(`field getters`, () => {
 		expect(description).not.toContain(`<nav`);
 	});
 
+	it(`reads multi-day end from the second time element`, () => {
+		// Live pages have no JSON-LD; multi-day events render two <time> elements.
+		const html = `<!doctype html><html><body>
+<time datetime="2026-12-12T10:00:00+01:00">vom 12.12.2026 um 10:00 Uhr</time>
+<time datetime="2026-12-13T16:00:00+01:00">bis 13.12.2026 um 16:00 Uhr</time>
+</body></html>`;
+		expect(getStartAt(html)).toBe(`2026-12-12T10:00:00+01:00`);
+		expect(getEndAt(html)).toBe(`2026-12-13T16:00:00+01:00`);
+	});
+
+	it(`reads date-only multi-day end from the second time element`, () => {
+		const html = `<!doctype html><html><body>
+<time datetime="2027-08-29">vom 29.08.2027</time>
+<time datetime="2027-09-03">bis 03.09.2027</time>
+</body></html>`;
+		expect(getStartAt(html)).toBe(`2027-08-29T00:00:00+02:00`);
+		expect(getEndAt(html)).toBe(`2027-09-03T00:00:00+02:00`);
+	});
+
+	it(`leaves open-ended events without an end`, () => {
+		const html = `<!doctype html><html><body>
+<time datetime="2026-12-13T18:00:00+01:00">13.12.2026 ab 18:00 Uhr</time>
+</body></html>`;
+		expect(getStartAt(html)).toBe(`2026-12-13T18:00:00+01:00`);
+		expect(getEndAt(html)).toBeUndefined();
+	});
+
 	it(`reads multi-day offline dates and address lines`, () => {
 		expect(getStartAt(offlineHtml)).toBe(`2027-03-15T00:00:00+01:00`);
 		expect(getEndAt(offlineHtml)).toBe(`2027-03-21T00:00:00+01:00`);
