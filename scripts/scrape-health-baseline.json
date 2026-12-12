@@ -184,15 +184,15 @@
     "miteinandersein": {
         "sourceUrl": 1,
         "description": 0.99,
-        "address": 0.98,
-        "coordinates": 0.92,
+        "address": 0.95,
+        "coordinates": 0.95,
         "imageUrls": 0.95,
-        "price": 1,
-        "endAt": 0.52,
-        "host": 0.97,
+        "price": 0.79,
+        "endAt": 0.54,
+        "host": 0.92,
         "hostLink": 0.92,
-        "contact": 1,
-        "tags": 0.99
+        "contact": 0.89,
+        "tags": 1
     },
     "seijetzt": {
         "sourceUrl": 1,
