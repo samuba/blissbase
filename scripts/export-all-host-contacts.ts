@@ -5,7 +5,10 @@
  * Usage:
  *   bun run scripts/export-all-host-contacts.ts
  *   bun run scripts/export-all-host-contacts.ts --out-dir ./tmp
+ *   bun run scripts/export-all-host-contacts.ts --bali --out-dir ./tmp
  *   bun run export-all-host-contacts
+ *
+ * With --bali, writes channel-split CSVs (email / telegram / whatsapp) instead of one combined CSV.
  */
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -14,6 +17,32 @@ import { and, eq, gte, or, sql } from "drizzle-orm";
 import { storedContactUriToFormFields } from "../src/lib/eventForm.common.ts";
 import type { ProfileSocialType } from "../src/lib/socialLinks.ts";
 import { db, s } from "../src/lib/server/db.script.ts";
+import {
+	BALI_BOUNDS,
+	BALI_BBOX_PADDING_KM,
+	BALI_EXCLUSION_RADIUS_KM,
+	BALI_PLACES,
+	isBaliEvent,
+} from "./bali-event-filter.ts";
+import {
+	BALI_CHANNEL_SPLITS,
+	CHANNEL_CSV_CONTEXT_COLUMNS,
+	explodeChannelRows,
+	type BaliChannelSplit,
+	type ChannelCsvRow,
+} from "./export-host-contacts-channel.ts";
+
+export {
+	BALI_BOUNDS,
+	BALI_BBOX_PADDING_KM,
+	BALI_EXCLUSION_RADIUS_KM,
+	BALI_PLACES,
+	isBaliEvent,
+} from "./bali-event-filter.ts";
+export {
+	explodeChannelRows,
+	nameWithoutTelegramEcho,
+} from "./export-host-contacts-channel.ts";
 
 /** Drop rows whose only contact URLs match these (case-insensitive substring). */
 export const CONTACT_URL_DENYLIST = [
@@ -88,10 +117,11 @@ type ProfileRow = {
 	socialLinks: { type: string; value: string }[] | null;
 };
 
-export async function main(args: { outDir: string }) {
+export async function main(args: { outDir: string; bali: boolean }) {
 	const since = new Date(Date.now() - DAYS * 24 * 60 * 60 * 1000);
+	const fileBase = args.bali ? `event-contacts-marketing-bali` : `event-contacts-marketing`;
 
-	const events = await db
+	const rawEvents = await db
 		.select({
 			id: s.events.id,
 			name: s.events.name,
@@ -101,6 +131,8 @@ export async function main(args: { outDir: string }) {
 			contact: s.events.contact,
 			authorId: s.events.authorId,
 			updatedAt: s.events.updatedAt,
+			latitude: s.events.latitude,
+			longitude: s.events.longitude,
 		})
 		.from(s.events)
 		.where(
@@ -115,6 +147,10 @@ export async function main(args: { outDir: string }) {
 			),
 		);
 
+	const events = args.bali
+		? rawEvents.filter((event) => isBaliEvent({ latitude: event.latitude, longitude: event.longitude }))
+		: rawEvents;
+
 	const profiles = await db
 		.select({
 			id: s.profiles.id,
@@ -125,11 +161,20 @@ export async function main(args: { outDir: string }) {
 		.from(s.profiles);
 
 	const profileById = new Map<string, ProfileRow>(profiles.map((p) => [p.id, p]));
-	const listedLast365 = await db
-		.select({ count: sql<number>`count(*)::int` })
-		.from(s.events)
-		.where(and(eq(s.events.listed, true), gte(s.events.startAt, since)));
-	const listedCount = listedLast365[0]?.count ?? events.length;
+	let listedCount: number;
+	if (args.bali) {
+		const listedCoords = await db
+			.select({ latitude: s.events.latitude, longitude: s.events.longitude })
+			.from(s.events)
+			.where(and(eq(s.events.listed, true), gte(s.events.startAt, since)));
+		listedCount = listedCoords.filter((event) => isBaliEvent({ latitude: event.latitude, longitude: event.longitude })).length;
+	} else {
+		const listedLast365 = await db
+			.select({ count: sql<number>`count(*)::int` })
+			.from(s.events)
+			.where(and(eq(s.events.listed, true), gte(s.events.startAt, since)));
+		listedCount = listedLast365[0]?.count ?? events.length;
+	}
 
 	const byKey = new Map<string, Draft>();
 
@@ -240,14 +285,34 @@ export async function main(args: { outDir: string }) {
 	}));
 
 	mkdirSync(args.outDir, { recursive: true });
-	const csvPath = resolve(args.outDir, `event-contacts-marketing.csv`);
-	const mdPath = resolve(args.outDir, `event-contacts-marketing.md`);
+	const mdPath = resolve(args.outDir, `${fileBase}.md`);
+	const channelCsvPaths: Partial<Record<BaliChannelSplit, string>> = {};
+	const channelRowCounts: Partial<Record<BaliChannelSplit, number>> = {};
+	let csvPath: string | undefined;
 
-	const lines = [COLUMNS.join(`,`)];
-	for (const row of finalRows) {
-		lines.push(COLUMNS.map((col) => csvEscape(row[col])).join(`,`));
+	let whatsappPhoneFold:
+		| {
+				phoneOnlyCandidates: number;
+				keptMobile: number;
+				droppedLandline: number;
+				droppedDuplicateOfWa: number;
+		  }
+		| undefined;
+
+	if (args.bali) {
+		for (const channel of BALI_CHANNEL_SPLITS) {
+			const exploded = explodeChannelRows({ drafts: outDrafts, channel });
+			const path = resolve(args.outDir, `${fileBase}-${channel}.csv`);
+			writeChannelCsv({ path, channel, rows: exploded.rows });
+			channelCsvPaths[channel] = path;
+			channelRowCounts[channel] = exploded.rows.length;
+			if (channel === `whatsapp` && exploded.foldStats) whatsappPhoneFold = exploded.foldStats;
+		}
+	} else {
+		csvPath = resolve(args.outDir, `${fileBase}.csv`);
+		writeFullCsv({ path: csvPath, rows: finalRows });
 	}
-	writeFileSync(csvPath, `${lines.join(`\n`)}\n`, `utf8`);
+
 	writeFileSync(
 		mdPath,
 		buildMarkdown({
@@ -256,6 +321,10 @@ export async function main(args: { outDir: string }) {
 			listedCount,
 			contactishCount: events.length,
 			rowsBeforeDenylist: beforeDenylist.length,
+			bali: args.bali,
+			fileBase,
+			channelRowCounts,
+			whatsappPhoneFold,
 		}),
 		`utf8`,
 	);
@@ -263,18 +332,51 @@ export async function main(args: { outDir: string }) {
 	console.log(
 		JSON.stringify(
 			{
+				bali: args.bali,
 				rows: finalRows.length,
+				channelRows: args.bali ? channelRowCounts : undefined,
+				channelShape: args.bali
+					? {
+							columns: [`name`, `<channel>`, ...CHANNEL_CSV_CONTEXT_COLUMNS],
+							oneValuePerRow: true,
+							noCrossChannelColumns: true,
+						}
+					: undefined,
+				whatsappPhoneFold: args.bali ? whatsappPhoneFold : undefined,
+				baliBounds: args.bali ? BALI_BOUNDS : undefined,
 				rowsBeforeDenylist: beforeDenylist.length,
 				rowsRemovedByDenylist,
 				listedLast365Days: listedCount,
 				listedContactish: events.length,
 				csv: csvPath,
+				channelCsvs: args.bali ? channelCsvPaths : undefined,
 				md: mdPath,
 			},
 			null,
 			2,
 		),
 	);
+}
+
+function writeFullCsv(args: { path: string; rows: OutRow[] }) {
+	const lines = [COLUMNS.join(`,`)];
+	for (const row of args.rows) {
+		lines.push(COLUMNS.map((col) => csvEscape(row[col])).join(`,`));
+	}
+	writeFileSync(args.path, `${lines.join(`\n`)}\n`, `utf8`);
+}
+
+function writeChannelCsv(args: {
+	path: string;
+	channel: BaliChannelSplit;
+	rows: ChannelCsvRow[];
+}) {
+	const columns = [`name`, args.channel, ...CHANNEL_CSV_CONTEXT_COLUMNS] as const;
+	const lines = [columns.join(`,`)];
+	for (const row of args.rows) {
+		lines.push(columns.map((col) => csvEscape(row[col])).join(`,`));
+	}
+	writeFileSync(args.path, `${lines.join(`\n`)}\n`, `utf8`);
 }
 
 function emptyBags(): Record<Channel, string[]> {
@@ -511,27 +613,86 @@ function buildMarkdown(args: {
 	listedCount: number;
 	contactishCount: number;
 	rowsBeforeDenylist: number;
+	bali: boolean;
+	fileBase: string;
+	channelRowCounts: Partial<Record<BaliChannelSplit, number>>;
+	whatsappPhoneFold?: {
+		phoneOnlyCandidates: number;
+		keptMobile: number;
+		droppedLandline: number;
+		droppedDuplicateOfWa: number;
+	};
 }) {
-	const { finalRows, rowsRemovedByDenylist, listedCount, contactishCount } = args;
-	return `# Event contacts for marketing
+	const { finalRows, rowsRemovedByDenylist, listedCount, contactishCount, bali, fileBase, channelRowCounts, whatsappPhoneFold } =
+		args;
+	const title = bali ? `Bali event contacts for marketing` : `Event contacts for marketing`;
+	const regenerate = bali
+		? `bun run scripts/export-all-host-contacts.ts --bali --out-dir <dir>`
+		: `bun run export-all-host-contacts`;
+	const phoneOnlyVsWa =
+		whatsappPhoneFold != null
+			? whatsappPhoneFold.keptMobile + whatsappPhoneFold.droppedLandline
+			: 0;
+	const whatsappPhoneSection =
+		bali && whatsappPhoneFold
+			? `
+## WhatsApp phone fold (Bali only)
 
-Snapshot of **listed** Blissbase production events with \`start_at\` in the **last ${DAYS} days**. Read-only SELECT only.
+Plain \`phone\`-classified values are also emitted into the WhatsApp CSV when they look like **mobiles** (see \`scripts/whatsapp-plausible-mobile.ts\`):
 
-Generated by \`scripts/export-all-host-contacts.ts\` (\`bun run export-all-host-contacts\`).
+- Keep Indonesian \`08…\` / \`+628…\` and common international **mobile** ranges (DE/AU/UK/FR/NL/CH/RO/TR/AE/HK/CN/MA/CR/MX-with-1/AM/RU \`79…\`, …).
+- Drop landline / implausible lengths (e.g. Bali area \`+62361…\`, non-mobile MX \`52…\` without \`1\`, overlong garbage).
+- Dedupe against every structured \`wa.me\` value in the export (digit / suffix match) so a number already present via WhatsApp is not emitted twice.
 
+Of **${whatsappPhoneFold.phoneOnlyCandidates}** unique \`phone\` values on exported hosts: **${whatsappPhoneFold.droppedDuplicateOfWa}** already covered by \`wa.me\`, leaving **${phoneOnlyVsWa}** phone-only numbers → **${whatsappPhoneFold.keptMobile}** kept as mobile, **${whatsappPhoneFold.droppedLandline}** dropped as landline/implausible. WhatsApp CSV rows = structured WA + kept mobiles.
+`
+			: ``;
+	const baliFilterSection = bali
+		? `
+## Bali filter
+
+An event counts as Bali when it has valid \`latitude\`/\`longitude\` inside an **axis-aligned bounding box** built from Bali-island scrape places in \`scripts/locations.ts\` (${BALI_PLACES.map((p) => p.name).join(`, `)}) plus **${BALI_BBOX_PADDING_KM} km** padding on each side.
+
+Bounds (WGS84): south ${BALI_BOUNDS.south.toFixed(5)}, north ${BALI_BOUNDS.north.toFixed(5)}, west ${BALI_BOUNDS.west.toFixed(5)}, east ${BALI_BOUNDS.east.toFixed(5)}.
+
+Points within **${BALI_EXCLUSION_RADIUS_KM} km** of Lombok, Kuta Lombok, or Gili Islands are excluded. Events without coordinates are excluded.
+${whatsappPhoneSection}
+`
+		: ``;
+	const universeLabel = bali
+		? `listed Bali events with \`start_at >= now() - ${DAYS} days\``
+		: `listed events with \`start_at >= now() - ${DAYS} days\``;
+	const snapshotScope = bali ? ` that took place in Bali` : ``;
+	const eventCountLabel = bali ? `Bali ` : ``;
+	const caveatsFilterExtra = bali ? `, plus the Bali island bbox above` : ``;
+	const filesSection = bali
+		? `- Email CSV: \`${fileBase}-email.csv\` (${channelRowCounts.email ?? 0} rows; columns \`name,email,example_event_name,example_event_url,event_count\`)
+- Telegram CSV: \`${fileBase}-telegram.csv\` (${channelRowCounts.telegram ?? 0} rows; columns \`name,telegram,example_event_name,example_event_url,event_count\`)
+- WhatsApp CSV: \`${fileBase}-whatsapp.csv\` (${channelRowCounts.whatsapp ?? 0} rows; columns \`name,whatsapp,example_event_name,example_event_url,event_count\`)
+- This note: \`${fileBase}.md\`
+
+One contact-channel value per row (no \` | \` multi-values). No cross-channel columns. Telegram \`name\` strips trailing \` (@handle)\` echoes. A host can appear in more than one channel CSV.`
+		: `- CSV: \`${fileBase}.csv\`
+- This note: \`${fileBase}.md\``;
+
+	return `# ${title}
+
+Snapshot of **listed** Blissbase production events with \`start_at\` in the **last ${DAYS} days**${snapshotScope}. Read-only SELECT only.
+
+Generated by \`scripts/export-all-host-contacts.ts\` (\`${regenerate}\`).
+${baliFilterSection}
 ## Files
 
-- CSV: \`event-contacts-marketing.csv\`
-- This note: \`event-contacts-marketing.md\`
+${filesSection}
 
 ## Row count
 
-- **${finalRows.length}** rows after dedupe + contact-URL denylist
+- **${finalRows.length}** host rows after dedupe + contact-URL denylist${bali ? ` (before channel split)` : ``}
 - **${rowsRemovedByDenylist}** rows removed because every contact was only a denylisted ticket/platform URL
-- Source universe: **${listedCount}** listed events with \`start_at >= now() - ${DAYS} days\`
+- Source universe: **${listedCount}** ${universeLabel}
 - Of those, **${contactishCount}** had structured contact / host_link / author
 
-### Coverage in this CSV
+### Coverage${bali ? ` across Bali host rows` : ` in this CSV`}
 
 | Channel | Rows with value |
 | --- | ---: |
@@ -575,11 +736,11 @@ ${CONTACT_URL_DENYLIST.map((needle) => `- \`${needle}\``).join(`\n`)}
 | blissbase_profile_url | Public Blissbase profile URL when the event author has a profile slug |
 | example_event_name | Sample event title |
 | example_event_url | Sample Blissbase event URL |
-| event_count | Listed events (last ${DAYS} days) merged into this row |
+| event_count | Listed ${eventCountLabel}events (last ${DAYS} days) merged into this row |
 
 ## Caveats
 
-- Filter is \`listed = true\` and \`start_at\` within the last ${DAYS} days (includes upcoming events).
+- Filter is \`listed = true\` and \`start_at\` within the last ${DAYS} days (includes upcoming events)${caveatsFilterExtra}.
 - Host-name grouping can merge different people who share a host string.
 - Scraped contacts are noisy (ticket links, scraper profile URLs, messenger posters).
 - Website values were **not** used as merge keys (too many shared ticket platforms).
@@ -595,7 +756,8 @@ function parseArgs(argv: string[]) {
 	const outFlag = argv.indexOf(`--out-dir`);
 	const outDir =
 		outFlag >= 0 && argv[outFlag + 1] ? resolve(argv[outFlag + 1]) : resolve(process.cwd());
-	return { outDir };
+	const bali = argv.includes(`--bali`);
+	return { outDir, bali };
 }
 
 if (import.meta.main) {
