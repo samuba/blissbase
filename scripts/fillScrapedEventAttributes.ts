@@ -155,7 +155,7 @@ function resolveUnlistReason({
 }
 
 const ONLINE_HINT =
-	/\bonline\b|\bzoom\b|livestream|live[ -]stream|\bvirtual\b|\bvirtuell\b|\bwebinar\b|google meet|microsoft teams|\bremote\b|per video|via video|video call|videocall/i;
+	/\bonline\b|\bzoom\b|livestream|live[ -]stream|\bvirtual\b|\bvirtuell\b|\bwebinar\b|google meet|microsoft teams|\bteams\b|\bskype\b|\bdigital|webkonferenz|onlineveranstaltung|\bremote\b|per video|via video|video call|videocall/i;
 
 function isFakeVenueCandidate(event: EventToJudge) {
 	if (!event.address?.length || !claimsNotOnline(event.attendanceMode)) return false;
