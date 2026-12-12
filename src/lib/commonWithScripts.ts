@@ -42,7 +42,6 @@ export const WEBSITE_SCRAPER_CONFIG = {
 	soulwise: { module: "./scrape-soulwise.ts", label: "Soulwise", url: "https://soulwise.io", group: `bali` },
 	balievents: { module: "./scrape-balievents.ts", label: "BaliEvents.co", url: "https://www.balievents.co", group: `bali` },
 	balibuddy: { module: "./scrape-balibuddy.ts", label: "Bali Buddy", url: "https://balibuddy.app", group: `bali` },
-	balicom: { module: "./scrape-balicom.ts", label: "Bali.com", url: "https://bali.com", group: `bali` },
 	seeevents: { module: "./scrape-seeevents.ts", label: "SEE Events Bali", url: "https://app.see.events", group: `bali` },
 	yogabarn: {
 		module: "./scrape-yogabarn.ts",
