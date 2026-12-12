@@ -1,6 +1,8 @@
 /**
  * Scrapes upcoming events from miteinandersein.net.
- * Listing: `/events/` (numeric detail URLs). Fields from detail HTML + Event JSON-LD.
+ * Listing: `/events/` (numeric detail URLs). Fields come from detail HTML
+ * (`<time datetime>`, address, etc.). Event JSON-LD is an optional fallback when
+ * present; live pages currently ship without it.
  *
  * Usage:
  *   bun run scripts/scrape-miteinandersein.ts
@@ -615,9 +617,15 @@ function parseTimeElementStart(html: string): string | undefined {
 
 function parseTimeElementEnd(html: string): string | undefined {
 	const $ = cheerio.load(html);
-	const datetime = $(`time[datetime]`).first().attr(`datetime`);
-	if (!datetime?.includes(`/`)) return undefined;
-	const end = datetime.split(`/`)[1];
+	const datetimes = $(`time[datetime]`)
+		.toArray()
+		.map((el) => $(el).attr(`datetime`))
+		.filter((value): value is string => Boolean(value));
+	if (!datetimes?.length) return undefined;
+
+	// Same-day events carry `start/end` in one element, multi-day events use
+	// two elements (`vom …` / `bis …`), open-ended events only the start.
+	const end = datetimes[0].includes(`/`) ? datetimes[0].split(`/`)[1] : datetimes[1];
 	return parseEventDate(end);
 }
 
