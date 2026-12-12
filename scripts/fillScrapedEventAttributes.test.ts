@@ -437,6 +437,35 @@ describe(`fillMissingEventAttributes`, () => {
 		});
 	});
 
+	it(`skips already tagged offline events without an online hint instead of re-judging every run`, async () => {
+		const judgeEventAttributes = vi.fn(async () => ({
+			tags: [`yoga`],
+			isConscious: true,
+			descriptionSaysOnline: `no` as const,
+		}));
+		const updateEventAttributes = vi.fn(async () => {});
+
+		const result = await fillMissingEventAttributes({
+			events: [
+				{
+					id: 42,
+					name: `Morning Yoga`,
+					description: `Gentle practice in our studio. Please bring a mat.`,
+					source: `tribehaus`,
+					address: [`Berlin`, `Some Street 1`],
+					attendanceMode: `offline`,
+					tagSlugs: [`yoga`],
+				},
+			],
+			judgeEventAttributes,
+			updateEventAttributes,
+		});
+
+		expect(result).toEqual({ filled: 0, skipped: 1, failed: 0 });
+		expect(judgeEventAttributes).not.toHaveBeenCalled();
+		expect(updateEventAttributes).not.toHaveBeenCalled();
+	});
+
 	it(`does not unlist when descriptionSaysOnline is unknown`, async () => {
 		const judgeEventAttributes = vi.fn(async () => ({
 			tags: [`meditation`],
