@@ -437,6 +437,83 @@ describe(`fillMissingEventAttributes`, () => {
 		});
 	});
 
+	it(`skips already tagged offline events without an online hint instead of re-judging every run`, async () => {
+		const judgeEventAttributes = vi.fn(async () => ({
+			tags: [`yoga`],
+			isConscious: true,
+			descriptionSaysOnline: `no` as const,
+		}));
+		const updateEventAttributes = vi.fn(async () => {});
+
+		const result = await fillMissingEventAttributes({
+			events: [
+				{
+					id: 42,
+					name: `Morning Yoga`,
+					description: `Gentle practice in our studio. Please bring a mat.`,
+					source: `tribehaus`,
+					address: [`Berlin`, `Some Street 1`],
+					attendanceMode: `offline`,
+					tagSlugs: [`yoga`],
+				},
+			],
+			judgeEventAttributes,
+			updateEventAttributes,
+		});
+
+		expect(result).toEqual({ filled: 0, skipped: 1, failed: 0 });
+		expect(judgeEventAttributes).not.toHaveBeenCalled();
+		expect(updateEventAttributes).not.toHaveBeenCalled();
+	});
+
+	it(`re-judges already tagged events when the hint is Teams, Skype, digital, or DE compounds`, async () => {
+		const judgeEventAttributes = vi.fn(async () => ({
+			tags: [`meditation`],
+			isConscious: true,
+			descriptionSaysOnline: `yes` as const,
+		}));
+		const updateEventAttributes = vi.fn(async () => {});
+
+		const hints = [
+			`Join via Teams tonight`,
+			`Skype call only`,
+			`digitale Teilnahme`,
+			`Webkonferenz um 19 Uhr`,
+			`Onlineveranstaltung mit Link`,
+		];
+
+		for (const description of hints) {
+			judgeEventAttributes.mockClear();
+			updateEventAttributes.mockClear();
+
+			const result = await fillMissingEventAttributes({
+				events: [
+					{
+						id: 43,
+						name: `Evening Sit`,
+						description,
+						address: [`Berlin`, `Some Street 1`],
+						attendanceMode: `offline`,
+						tagSlugs: [`meditation`],
+					},
+				],
+				judgeEventAttributes,
+				updateEventAttributes,
+			});
+
+			expect(result).toEqual({ filled: 1, skipped: 0, failed: 0 });
+			expect(judgeEventAttributes).toHaveBeenCalledTimes(1);
+			expect(updateEventAttributes).toHaveBeenCalledWith({
+				ids: [43],
+				tagSlugs: [`meditation`],
+				language: undefined,
+				structure: undefined,
+				listed: false,
+				unlistReason: `fake_venue_online`,
+			});
+		}
+	});
+
 	it(`does not unlist when descriptionSaysOnline is unknown`, async () => {
 		const judgeEventAttributes = vi.fn(async () => ({
 			tags: [`meditation`],

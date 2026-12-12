@@ -13,7 +13,9 @@ const AI_JUDGE_BACKOFF_CAP_MS = 10_000;
  * Fills missing Jev attributes on scraped events: tagSlugs, language, structure,
  * listed (from is_conscious, or descriptionSaysOnline=yes with a false offline address).
  * Unlisted rows are skipped. Already tagged rows are skipped unless they look like
- * fake-venue candidates (address set + attendanceMode not online/hybrid).
+ * fake-venue candidates (address set + attendanceMode not online/hybrid + an
+ * online hint in name/description). Without the hint check, every listed offline
+ * event with an address would be re-judged on every scrape run, forever.
  * Events that share name, host, source, and address share one Jev call.
  * @example
  * fillMissingEventAttributes({ events: upserted, updateEventAttributes })
@@ -152,8 +154,13 @@ function resolveUnlistReason({
 	}
 }
 
+const ONLINE_HINT =
+	/\bonline\b|\bzoom\b|livestream|live[ -]stream|\bvirtual\b|\bvirtuell\b|\bwebinar\b|google meet|microsoft teams|\bteams\b|\bskype\b|\bdigital|webkonferenz|onlineveranstaltung|\bremote\b|per video|via video|video call|videocall/i;
+
 function isFakeVenueCandidate(event: EventToJudge) {
-	return !!event.address?.length && claimsNotOnline(event.attendanceMode);
+	if (!event.address?.length || !claimsNotOnline(event.attendanceMode)) return false;
+	const text = stripHtml(`${event.name} ${event.description ?? ``}`) ?? ``;
+	return ONLINE_HINT.test(text);
 }
 
 /** Hybrids already claim a real place via scraper attendanceMode; only pure offline is checked. */
