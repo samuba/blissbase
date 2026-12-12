@@ -3,7 +3,7 @@ import { events } from "#lib/server/schema.ts";
 import { eq } from "drizzle-orm";
 import type { PageServerLoad } from "./$types";
 import { error } from "@sveltejs/kit";
-import { getPageMetaTags } from "#lib/common.ts";
+import { getPageMetaTags, validEventTimeZone, DEFAULT_EVENT_TIME_ZONE } from "#lib/common.ts";
 import { eventWith, prepareEventsForUi } from "#lib/server/events.ts";
 
 export const load = (async ({ params: { slug }, url }) => {
@@ -22,6 +22,7 @@ export const load = (async ({ params: { slug }, url }) => {
 			name: event.name,
 			description:
 				event.startAt.toLocaleDateString("en-US", {
+					timeZone: validEventTimeZone(event.timezone) ?? DEFAULT_EVENT_TIME_ZONE,
 					year: "numeric",
 					month: "short",
 					day: "numeric",

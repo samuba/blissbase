@@ -3,6 +3,40 @@ import { signInAsE2EUser } from "./helpers/auth";
 import { createEvent, clearTestEvents, createMeditationEvent, createYogaEvent, createTelegramEvent } from "./helpers/seed";
 import { newAnonymousContext, waitForClientHydration } from "./helpers/offering-test-utils";
 
+for (const timezoneId of [`Europe/Berlin`, `Asia/Singapore`]) {
+	test.describe(`Bali event viewed from ${timezoneId}`, () => {
+		test.use({ timezoneId });
+
+		test(`finds the event by its Bali date and shows venue time on the card and in the details`, async ({ page, baseURL }) => {
+			const instant = `2024-12-05T17:30:00Z`;
+			await createEvent(page, { timezone: `Asia/Makassar`, startAt: instant });
+			await createEvent(page, { timezone: `Europe/Berlin`, startAt: instant });
+			await page.context().addCookies([
+				{
+					name: `blissbase_filters_last_delete`,
+					value: String(Math.floor(Date.now() / 1000)),
+					url: baseURL!,
+				},
+				{
+					name: `blissbase_filters`,
+					value: encodeURIComponent(JSON.stringify({ startDate: `2024-12-06`, endDate: `2024-12-06` })),
+					url: baseURL!,
+				},
+			]);
+			await page.goto(`/`);
+			const card = page.getByTestId(`event-card`);
+			await expect(card).toHaveCount(1);
+			const dialog = page.getByTestId(`details-dialog`);
+			await waitForClientHydration(page);
+			for (const surface of [card, dialog]) {
+				await expect(surface).toContainText(`01:30`);
+				await expect(surface.getByTestId(`venue-time-hint`)).toHaveCount(timezoneId === `Europe/Berlin` ? 1 : 0);
+				if (surface === card) await card.click();
+			}
+		});
+	});
+}
+
 test.describe("Event Details Modal", () => {
 	test.beforeEach(async ({ page }) => {
 		await clearTestEvents(page);

@@ -24,6 +24,7 @@ export const POST: RequestHandler = async ({ request }) => {
 						name: data.name || "Test Event",
 						description: data.description || "Test description",
 						startAt: data.startAt ? new Date(data.startAt) : new Date(Date.now() + 24 * 60 * 60 * 1000),
+						timezone: data.timezone,
 						endAt: data.endAt ? new Date(data.endAt) : null,
 						address: data.address || ["Test Address"],
 						price: data.price || "Free",

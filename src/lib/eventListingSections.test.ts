@@ -20,6 +20,13 @@ describe(`getEventListingSection`, () => {
 		expect(getEventListingSection({ startAt: atLocal({ year: 2025, month: 5, day: 16 }), now })).toBe(`later`);
 	});
 
+	it(`switches to tomorrow when a Bali event crosses local midnight`, () => {
+		const now = new Date(`2025-06-04T15:00Z`);
+		const startAt = new Date(`2025-06-04T17:00Z`);
+		expect(getEventListingSection({ now, startAt, timezone: `Asia/Makassar` })).toBe(`tomorrow`);
+		expect(getEventListingSection({ now, startAt, timezone: `Europe/Berlin` })).toBe(`today`);
+	});
+
 	it(`keeps Übermorgen when that day is already next week`, () => {
 		const now = atLocal({ year: 2025, month: 5, day: 7, hour: 12 });
 
@@ -72,6 +79,19 @@ describe(`buildEventListingItems`, () => {
 			{ kind: `event`, event: events[1] },
 			{ kind: `divider`, section: `nextWeek` },
 			{ kind: `event`, event: events[2] },
+		]);
+	});
+
+	it(`does not insert a divider when a later instant is still today in its own zone`, () => {
+		const zonedNow = new Date(`2025-06-04T15:00Z`);
+		const events = [
+			{ id: 1, startAt: new Date(`2025-06-04T18:00Z`), timezone: `Asia/Makassar` },
+			{ id: 2, startAt: new Date(`2025-06-04T21:00Z`), timezone: `Europe/Berlin` },
+		];
+
+		expect(buildEventListingItems({ events, now: zonedNow, showDividers: true })).toEqual([
+			{ kind: `event`, event: events[0] },
+			{ kind: `event`, event: events[1] },
 		]);
 	});
 

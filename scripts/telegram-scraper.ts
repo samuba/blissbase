@@ -4,6 +4,7 @@ import { and, db, eq, s, upsertEvents } from '../src/lib/server/db.script.ts';
 import { InsertEvent } from "../src/lib/types";
 import type { TelegramScrapingTarget } from "../src/lib/server/schema";
 import { addressLinesFromAnalysis, generateSlug, parseTelegramContacts, sleep } from "../src/lib/common";
+import { mergeEventLocation } from "./merge-event-location.ts";
 import { geocodeAddressCached } from '../src/lib/server/google.script.ts';
 import { lineBreaksToBr } from "../src/lib/server/ai";
 import { resolveMessengerAnalysis } from "../src/lib/server/jev/messengerCheck";
@@ -598,12 +599,7 @@ function mergeDuplicateEvents(events: InsertEvent[]): InsertEvent[] {
 
             const tagSlugs = mergeUniqueStrings(existing.tagSlugs, event.tagSlugs);
             const sourceOrigins = mergeSourceOrigins(existing.sourceOrigins, event.sourceOrigins);
-            const coords = mergeCoords({
-                preferredLatitude: existing.latitude,
-                preferredLongitude: existing.longitude,
-                fallbackLatitude: event.latitude,
-                fallbackLongitude: event.longitude
-            });
+            const coords = mergeEventLocation({ preferred: existing, fallback: event });
 
             // Update the existing event with merged data
             uniqueEvents.set(event.slug, {
@@ -612,8 +608,7 @@ function mergeDuplicateEvents(events: InsertEvent[]): InsertEvent[] {
                 imageUrls,
                 tagSlugs,
                 sourceOrigins,
-                latitude: coords.latitude,
-                longitude: coords.longitude,
+                ...coords,
                 ...mergeListingFields({
                     preferred: existing,
                     fallback: event,
@@ -641,14 +636,8 @@ async function mergeWithExistingEventBySlug(eventRow: InsertEvent): Promise<Inse
     merged.imageUrls = mergeUniqueStrings(existingEvent.imageUrls, merged.imageUrls);
     merged.tagSlugs = mergeUniqueStrings(existingEvent.tagSlugs, merged.tagSlugs);
     merged.sourceOrigins = mergeSourceOrigins(existingEvent.sourceOrigins, merged.sourceOrigins);
-    const coords = mergeCoords({
-        preferredLatitude: merged.latitude,
-        preferredLongitude: merged.longitude,
-        fallbackLatitude: existingEvent.latitude,
-        fallbackLongitude: existingEvent.longitude
-    });
-    merged.latitude = coords.latitude;
-    merged.longitude = coords.longitude;
+    const coords = mergeEventLocation({ preferred: merged, fallback: existingEvent });
+    Object.assign(merged, coords);
     Object.assign(merged, mergeListingFields({
         preferred: merged,
         fallback: existingEvent,
@@ -664,31 +653,6 @@ async function mergeWithExistingEventBySlug(eventRow: InsertEvent): Promise<Inse
  */
 function mergeUniqueStrings(...values: Array<string[] | null | undefined>) {
     return Array.from(new Set(values.flatMap((value) => value ?? [])));
-}
-
-/**
- * Keeps the preferred complete coordinate pair, otherwise falls back to the backup pair.
- * @example
- * mergeCoords({ preferredLatitude: null, preferredLongitude: null, fallbackLatitude: 1, fallbackLongitude: 2 })
- */
-function mergeCoords(args: {
-    preferredLatitude: number | null | undefined;
-    preferredLongitude: number | null | undefined;
-    fallbackLatitude: number | null | undefined;
-    fallbackLongitude: number | null | undefined;
-}): { latitude: number | null; longitude: number | null } {
-    const preferredHasCoords = args.preferredLatitude != null && args.preferredLongitude != null;
-    if (preferredHasCoords) {
-        return {
-            latitude: args.preferredLatitude ?? null,
-            longitude: args.preferredLongitude ?? null
-        };
-    }
-
-    return {
-        latitude: args.fallbackLatitude ?? args.preferredLatitude ?? null,
-        longitude: args.fallbackLongitude ?? args.preferredLongitude ?? null
-    };
 }
 
 /**
@@ -806,8 +770,7 @@ async function validateAndBuildEventBase(args: {
     const endAt = aiAnswer.endDate ? new Date(aiAnswer.endDate) : null
     const name = aiAnswer.name.trim()
     const slug = generateSlug({ name, startAt, endAt: endAt || undefined })
-    let latitude = coords?.lat
-    let longitude = coords?.lng
+    let location = coords
     let listed = true
     let unlistReason: string | null = null
     if (matchesBlackListWords(name)) {
@@ -816,7 +779,7 @@ async function validateAndBuildEventBase(args: {
         console.log(`Title matched blacklist - marking event as unlisted: ${name}`);
     }
 
-    if (addressArr?.length && (latitude == null || longitude == null)) {
+    if (addressArr?.length && !location) {
         if (!contact?.length) {
             listed = false
             unlistReason ??= unlistReasons.unresolvedAddress
@@ -827,8 +790,7 @@ async function validateAndBuildEventBase(args: {
                 apiKey: googleMapsApiKey || ``
             });
             if (defaultCoords?.lat != null && defaultCoords?.lng != null) {
-                latitude = defaultCoords.lat
-                longitude = defaultCoords.lng
+                location = defaultCoords
                 console.log(`Using target defaultAddress coordinates for unresolved event address`);
             } else {
                 console.log(`Could not resolve target defaultAddress coordinates for unresolved event address`);
@@ -846,8 +808,9 @@ async function validateAndBuildEventBase(args: {
         language: aiAnswer.language,
         address: addressArr,
         tagSlugs: knownTagSlugs(aiAnswer.tags),
-        latitude,
-        longitude,
+        latitude: location?.lat,
+        longitude: location?.lng,
+        timezone: location?.timezone,
         price: aiAnswer.price,
         description: aiAnswer.description,
         descriptionOriginal: lineBreaksToBr(descriptionOriginal),

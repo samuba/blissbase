@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { browser } from "$app/env";
 	import type { UiEvent } from "#lib/server/events.ts";
-	import { addHours, formatAddress, formatDatesStr, formatTimesStr } from "#lib/common.ts";
+	import { addHours, formatAddress, formatEventSchedule } from "#lib/common.ts";
 	import { resolve } from "$app/paths";
 	import RandomPlaceholderImg from "./RandomPlaceholderImg.svelte";
 	import FavoriteButton from "./FavoriteButton.svelte";
@@ -23,6 +24,14 @@
 		onAddFavorite?: (eventId: number) => void | undefined;
 		onRemoveFavorite?: (eventId: number) => void | undefined;
 	} = $props();
+
+	const schedule = $derived(formatEventSchedule({
+		startAt: event.startAt,
+		endAt: event.endAt,
+		timezone: event.timezone,
+		locale: localeStore.locale,
+		excludeCurrentYear: true,
+	}));
 
 	let imageLoadError = $state(false);
 	const imageUrl = $derived(event.imageUrls?.[0]);
@@ -276,15 +285,18 @@
 				</h3>
 
 				<div class="flex flex-wrap items-center gap-1">
-					<div class="flex shrink-0 flex-nowrap items-center gap-1">
+					<div class="flex flex-wrap items-center gap-1">
 						<i class="icon-[ph--calendar-dots] size-4 min-w-4"></i>
 						<span>
-							{formatDatesStr(event.startAt, event.endAt, localeStore.locale, true)}
+							{schedule.date}
+							{#if browser && schedule.differsFromDevice}
+								<small data-testid="venue-time-hint" class="text-base-content/65 text-xs font-normal">Ortszeit des Events</small>
+							{/if}
 						</span>
-						{#if formatTimesStr(event.startAt, event.endAt, localeStore.locale)}
+						{#if schedule.time}
 							<i class="icon-[ph--clock] ml-2 inline-block size-4 min-w-4"></i>
 							<span>
-								{formatTimesStr(event.startAt, event.endAt, localeStore.locale)}
+								{schedule.time}
 							</span>
 						{/if}
 					</div>

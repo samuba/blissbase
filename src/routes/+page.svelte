@@ -9,7 +9,8 @@
 	import HeaderControls from "#lib/components/HeaderControls.svelte";
 	import { browser } from "$app/env";
 	import InstallButton from "#lib/components/install-button/InstallButton.svelte";
-	import { addHours } from "#lib/common.ts";
+	import { fromDate, toCalendarDate } from "@internationalized/date";
+	import { addHours, DEFAULT_EVENT_TIME_ZONE, validEventTimeZone } from "#lib/common.ts";
 	import { now } from "#lib/now.svelte.ts";
 	import { heroMobile, heroTablet, heroDesktopUrl } from "#lib/assets/hero-images.ts";
 	import { buildEventListingItems, type EventListingDividerSection } from "#lib/eventListingSections.ts";
@@ -19,17 +20,22 @@
 
 	const { data } = $props();
 
-	function isEventMostlyElapsed(args: { startAt: Date; endAt?: Date | null }) {
-		const endTime = args.endAt ?? addHours(args.startAt, 4);
-		const totalDuration = endTime.getTime() - args.startAt.getTime();
-		const elapsed = now.value.getTime() - args.startAt.getTime();
-		return elapsed / totalDuration > 0.3;
+	function isEventVisible(event: { startAt: Date; endAt?: Date | null; timezone?: string | null }) {
+		const endTime = event.endAt ?? addHours(event.startAt, 4);
+		const duration = endTime.getTime() - event.startAt.getTime();
+		const elapsed = now.value.getTime() - event.startAt.getTime();
+		if (elapsed <= duration * 0.3) return true;
+		const endDate = eventsStore.pagination.endDate;
+		if (!endDate) return false;
+		const timeZone = validEventTimeZone(event.timezone) ?? DEFAULT_EVENT_TIME_ZONE;
+		const today = toCalendarDate(fromDate(now.value, timeZone)).toString();
+		return endDate < today;
 	}
 
-	const visiblePinnedEvents = $derived(eventsStore.pinnedEvents.filter((event) => !isEventMostlyElapsed(event)));
+	const visiblePinnedEvents = $derived(eventsStore.pinnedEvents.filter((event) => isEventVisible(event)));
 	const visibleEvents = $derived(
 		(eventsStore.events ?? []).filter(
-			(event) => !isEventMostlyElapsed(event) && !eventsStore.pinnedEvents.some((pinned) => pinned.id === event.id),
+			(event) => isEventVisible(event) && !eventsStore.pinnedEvents.some((pinned) => pinned.id === event.id),
 		),
 	);
 	const showListingDividers = $derived(browser && eventsStore.pagination.sortBy === `time` && eventsStore.pagination.sortOrder === `asc`);
@@ -187,7 +193,7 @@
 								<EventCard {event} pinned />
 							</div>
 						{/each}
-						{#each listingItems as item (item.kind === `event` ? item.event.id : item.section)}
+						{#each listingItems as item, index (item.kind === `event` ? item.event.id : `divider-${index}`)}
 							{#if item.kind === `divider`}
 								<h2
 									class="divider text-md text-base-content/40 col-span-full my-3 font-normal!"
