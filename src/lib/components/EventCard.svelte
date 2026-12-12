@@ -279,12 +279,12 @@
 					<div class="flex shrink-0 flex-nowrap items-center gap-1">
 						<i class="icon-[ph--calendar-dots] size-4 min-w-4"></i>
 						<span>
-							{formatDatesStr(event.startAt, event.endAt, localeStore.locale, true)}
+							{formatDatesStr(event.startAt, event.endAt, localeStore.locale, true, event.timezone)}
 						</span>
-						{#if formatTimesStr(event.startAt, event.endAt, localeStore.locale)}
+						{#if formatTimesStr(event.startAt, event.endAt, localeStore.locale, event.timezone)}
 							<i class="icon-[ph--clock] ml-2 inline-block size-4 min-w-4"></i>
 							<span>
-								{formatTimesStr(event.startAt, event.endAt, localeStore.locale)}
+								{formatTimesStr(event.startAt, event.endAt, localeStore.locale, event.timezone)}
 							</span>
 						{/if}
 					</div>

@@ -96,6 +96,29 @@ describe(`timestamps`, () => {
 		expect(getStartAt(baseRow)).toBe(`2026-11-24T18:00:00+08:00`);
 		expect(getEndAt(baseRow)).toBe(`2026-11-24T20:00:00+08:00`);
 	});
+
+	it(`treats SEE all-day sentinels as midnight start with no end`, () => {
+		// 16:00Z → 00:00 WITA next day; 15:59Z next day → 23:59 WITA same day
+		const allDay = {
+			...baseRow,
+			title: `Bhakti Bliss Celebration at Dragon Tea Temple`,
+			slug: `bhakti-bliss-celebration-at-dragon-tea-temple`,
+			date_time: `2026-12-08T16:00:00+00:00`,
+			end_date_time: `2026-12-09T15:59:00+00:00`,
+		};
+		expect(getStartAt(allDay)).toBe(`2026-12-09T00:00:00+08:00`);
+		expect(getEndAt(allDay)).toBeUndefined();
+	});
+
+	it(`drops end-of-day 23:59 WITA sentinel on timed events`, () => {
+		const openEnded = {
+			...baseRow,
+			date_time: `2026-12-08T10:30:00+00:00`,
+			end_date_time: `2026-12-08T15:59:00+00:00`,
+		};
+		expect(getStartAt(openEnded)).toBe(`2026-12-08T18:30:00+08:00`);
+		expect(getEndAt(openEnded)).toBeUndefined();
+	});
 });
 
 describe(`media and contact`, () => {

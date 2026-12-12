@@ -222,6 +222,22 @@ describe("formatTimesStr", () => {
 		expect(formatTimesStr(midnight, null, "en")).toBe("");
 		expect(formatTimesStr(midnight, midnight, "en")).toBe("");
 	});
+
+	it("omits SEE-style all-day clocks when formatting in the event timezone", () => {
+		// 2026-12-08T16:00Z–2026-12-09T15:59Z == Dec 9 00:00–23:59 Asia/Makassar
+		const start = new Date(`2026-12-08T16:00:00.000Z`);
+		const end = new Date(`2026-12-09T15:59:00.000Z`);
+		expect(formatTimesStr(start, end, "en", "Asia/Makassar")).toBe("");
+		expect(formatTimesStr(start, end, "de", "Asia/Makassar")).toBe("");
+		expect(formatTimesStr(start, null, "en", "Asia/Makassar")).toBe("");
+	});
+
+	it("formats timed Bali events in Asia/Makassar regardless of viewer locale clock", () => {
+		const start = new Date(`2026-12-08T07:00:00.000Z`); // 15:00 WITA
+		const end = new Date(`2026-12-08T11:00:00.000Z`); // 19:00 WITA
+		expect(formatTimesStr(start, end, "en", "Asia/Makassar")).toBe("3:00 PM – 7:00 PM");
+		expect(formatTimesStr(start, end, "de", "Asia/Makassar")).toBe("15:00 – 19:00");
+	});
 });
 
 describe("formatDatesStr", () => {

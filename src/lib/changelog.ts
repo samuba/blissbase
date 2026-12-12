@@ -1,6 +1,12 @@
 /** User-facing product changes, newest first. Skip days with nothing to say. */
 export const changelogEntries = [
 	{
+		date: `2026-12-07`,
+		items: [
+			/* @wc-include */ `Eventzeiten werden in der Zeitzone des Veranstaltungsorts angezeigt — ganztägige Bali-Events nicht mehr als 00:00–23:59.`,
+		],
+	},
+	{
 		date: `2026-12-06`,
 		items: [
 			/* @wc-include */ `Todo.Today-Events haben wieder einen Kontaktlink.`,

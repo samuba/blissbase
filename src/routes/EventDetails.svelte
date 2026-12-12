@@ -260,11 +260,11 @@
 							>
 								<div class="text-md flex flex-col items-start font-medium">
 									<div class="flex items-center gap-2">
-										{formatDatesStr(event.startAt, event.endAt, localeStore.locale)}
+										{formatDatesStr(event.startAt, event.endAt, localeStore.locale, false, event.timezone)}
 										<i class="icon-[ph--calendar-plus] size-5"></i>
 									</div>
 									<div class="font-normal">
-										{formatTimesStr(event.startAt, event.endAt, localeStore.locale)}
+										{formatTimesStr(event.startAt, event.endAt, localeStore.locale, event.timezone)}
 									</div>
 								</div>
 							</button>
